@@ -1195,10 +1195,11 @@
       <div class="section-header">
         <div>
           <h2 class="section-title">Pikakirjaus</h2>
-          <p class="section-subtitle">Valitse viikosta päivä tai kirjaa suoraan tälle päivälle</p>
+          <p class="section-subtitle">Kirjaa tälle päivälle tai vaihda päivä</p>
         </div>
         <span id="selectedDateBadge" class="date-badge">Tänään</span>
       </div>
+      <div class="row" style="margin:0 0 10px"><label for="logDate">Päivä</label><input type="date" id="logDate" class="goal-input" style="width:auto"></div>
       <div class="quick-buttons">
         <button id="quickWorkoutBtn" type="button" class="quick-btn quick-btn--workout">
           <span class="quick-btn-title">
@@ -1225,7 +1226,7 @@
     <details class="fold"><summary>Muu laji (esim. lumilautailu)</summary>
     <section class="card">
       
-      <p class="section-subtitle">Kirjautuu viikkonäkymässä valitulle päivälle</p>
+      <p class="section-subtitle">Kirjautuu yllä valitulle päivälle</p>
       <div class="row">
         <input id="otherName" class="goal-input" style="width:100%;text-align:left" maxlength="40" placeholder="Esim. lumilautailu" aria-label="Lajin nimi">
         <button type="button" id="otherBtn" class="btn btn-ghost">🏂 Kirjaa muu treeni</button>
@@ -1268,29 +1269,7 @@
       </div>
     </section>
 </details>
-<details class="fold"><summary>Viikko</summary>
-    <section class="card">
-      <div class="section-header">
-        <div>
-          <h2 class="section-title">Viikkonäkymä (ma–su)</h2><div class="row"><label for="weeklyTarget">Viikkotavoite</label><input id="weeklyTarget" class="goal-input" type="number" min="1" max="14"></div>
-          <p class="section-subtitle">Klikkaa päivää vaihtaaksesi kirjauspäivää</p>
-        </div>
-      </div>
-      <div class="row" style="margin:0 0 10px"><button type="button" id="prevWeek" class="btn btn-ghost">Edellinen</button><button type="button" id="nextWeek" class="btn btn-ghost">Seuraava</button><button type="button" id="thisWeek" class="btn btn-ghost">Tämä viikko</button></div>
-      <div id="weekStrip" class="week-strip"></div>
-      <div class="week-legend">
-        <span class="legend-entry"><span class="ind-dot" style="background:#fbbf24"></span><span>Muu treeni</span></span>
-        <span class="legend-entry">
-          <span class="ind-dot ind-dot--workout"></span>
-          <span>Kotitreeni</span>
-        </span>
-        <span class="legend-entry">
-          <span class="ind-dot ind-dot--walk"></span>
-          <span>6 km kävely</span>
-        </span>
-      </div>
-    </section>
-</details>
+<div hidden><button id="prevWeek"></button><button id="nextWeek"></button><button id="thisWeek"></button><div id="weekStrip"></div></div>
 <details class="fold"><summary>Tavoite ja tilastot</summary>
     <section class="card">
       <div class="section-header">
@@ -1315,6 +1294,7 @@
       </div>
       <p id="goalComment" class="goal-comment">Nolla on nolla, mutta jostain se nollakin alkaa.</p>
     </section>
+    <section class="card"><div class="row"><label for="weeklyTarget">Viikkotavoite</label><input id="weeklyTarget" class="goal-input" type="number" min="1" max="14"></div></section>
     <section class="stats-row" aria-label="Yhteenveto">
       <div class="stat-card">
         <p class="stat-label">Tämä viikko</p>
@@ -1332,16 +1312,16 @@
         <p class="stat-sub">tavoiteviikkoja</p>
       </div>
     </section>
+<section class="card"><h2 class="section-title" style="margin-bottom:10px">Viimeisimmät merkinnät</h2><div id="historyList" class="history-items"></div></section>
 </details>
-<details class="fold"><summary>Historia ja asetukset</summary>
+<details class="fold"><summary>Varmuuskopio ja asetukset</summary>
     <section class="card">
       <div class="section-header">
         <div>
-          <h2 class="section-title">Viimeisimmät merkinnät</h2>
-          <p class="section-subtitle">Poista yksittäinen merkintä tarvittaessa</p>
+          <h2 class="section-title">Tiedot</h2>
         </div>
       </div>
-      <div id="historyList" class="history-items"></div>
+      
       <div class="history-footer">
         <span class="section-subtitle">Tallennus: selaimen localStorage</span>
         <button type="button" id="exportBtn" class="btn btn-ghost">Vie varmuuskopio</button>
@@ -1893,6 +1873,9 @@
         if (kmVal) kmVal.textContent = stats.totalKm + ' km';
         if (streakVal) streakVal.textContent = stats.streak + ' vk';
         if (dateBadge) dateBadge.textContent = formatDisplayDate(selectedDate);
+        var logDate = document.getElementById('logDate');
+        logDate.max = getTodayStr();
+        logDate.value = selectedDate;
       }
 
       function renderWeek() {
@@ -2222,6 +2205,10 @@
       }
 
       function bindExtras() {
+        document.getElementById('logDate').onchange = function () {
+          selectedDate = this.value && this.value <= getTodayStr() ? this.value : getTodayStr();
+          renderStats(computeStats());
+        };
         document.getElementById('otherBtn').onclick = function () {
           if (addEntry('other', selectedDate)) document.getElementById('otherName').value = '';
         };

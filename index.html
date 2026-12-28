@@ -1108,6 +1108,7 @@
     .date-pick .date-badge{display:inline-block;padding:10px 14px}
     .date-pick .date-badge::after{content:" ▾"}
     .date-pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;-webkit-appearance:none}
+  .goal-block{margin:16px 0 10px}
   </style>
 </head>
 <body>
@@ -1269,14 +1270,18 @@
     <section class="card">
       <div class="section-header">
         <div>
-          <h2 class="section-title">Kuukauden tavoite</h2>
+          <h2 class="section-title">Tavoitteet</h2>
           <p class="section-subtitle">Kotitreenit ja 6 km kävelyt kerryttävät saldoa</p>
         </div>
-        <div class="goal-target-ctrl">
+        
+      </div>
+      <div class="goal-target-ctrl goal-block"><label for="weeklyTarget">Tavoite / vk:</label><input id="weeklyTarget" class="goal-input" type="number" min="1" max="14"></div>
+      <div class="goal-header-row"><div class="goal-count-wrap"><span id="wkDone" class="goal-count">0</span><span id="wkLabel" class="goal-of"></span></div><span id="wkPct" class="goal-pct"></span></div>
+      <div class="goal-track"><div id="wkFill" class="goal-fill"></div></div>
+      <div class="goal-block"><div class="goal-target-ctrl">
           <label for="monthlyTargetInput">Tavoite / kk:</label>
           <input id="monthlyTargetInput" class="goal-input" type="number" min="1" max="62" value="12" />
-        </div>
-      </div>
+        </div></div>
       <div class="goal-header-row">
         <div class="goal-count-wrap">
           <span id="goalDoneCount" class="goal-count">0</span>
@@ -1289,7 +1294,6 @@
       </div>
       <p id="goalComment" class="goal-comment">Nolla on nolla, mutta jostain se nollakin alkaa.</p>
     </section>
-    <section class="card"><div class="row"><label for="weeklyTarget">Viikkotavoite</label><input id="weeklyTarget" class="goal-input" type="number" min="1" max="14"></div></section>
     <section class="stats-row" aria-label="Yhteenveto">
       <div class="stat-card">
         <p class="stat-label">Tämä viikko</p>
@@ -1859,6 +1863,11 @@
       }
 
       function renderStats(stats) {
+        var pct = Math.min(100, Math.round(stats.weekCount / state.weeklyTarget * 100));
+        document.getElementById('wkDone').textContent = stats.weekCount;
+        document.getElementById('wkLabel').textContent = '/ ' + state.weeklyTarget + ' suoritusta';
+        document.getElementById('wkPct').textContent = pct + ' %';
+        document.getElementById('wkFill').style.width = pct + '%';
         var weekVal = document.getElementById('weekCountVal');
         var kmVal = document.getElementById('walkKmVal');
         var streakVal = document.getElementById('streakVal');

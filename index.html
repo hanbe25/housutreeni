@@ -1147,23 +1147,15 @@
       <div class="pants-box-top">
         <div>
           <p class="pants-tag">Housutesti</p>
-          <p class="pants-prompt">Kumpi suunta tällä kertaa?</p>
+          <p class="pants-prompt">Kirjaa mitat ja katsotaan, mitä housut sanovat.</p>
         </div>
         <button id="closePantsBoxBtn" type="button" class="pants-close" aria-label="Sulje housutesti">
           ✕
         </button>
       </div>
-      <div class="pants-choices">
-        <button id="closerToGoalBtn" type="button" class="btn btn-closer">
-          <span>✅</span>
-          <span>Lähempänä tavoitetta</span>
-        </button>
-        <button id="fartherFromGoalBtn" type="button" class="btn btn-farther">
-          <span>⚠️</span>
-          <span>Karattu tavoitteesta</span>
-        </button>
-      </div>
-      <div class="row"><label for="waistInput">Vyötärö (cm, vapaaehtoinen)</label><input id="waistInput" class="goal-input" type="number" min="40" max="200" step="0.5"></div>
+      
+      <div class="row"><label for="waistInput">Vyötärö (cm)</label><input id="waistInput" class="goal-input" type="number" min="40" max="200" step="0.5"><label for="weightInput">Paino (kg)</label><input id="weightInput" class="goal-input" type="number" min="30" max="300" step="0.1"></div>
+      <button type="button" id="tightBtn" class="btn btn-farther" style="width:100%;margin-top:10px">👖 Ei mene napit kiinni</button>
       <div id="waistChart" style="margin-top:12px"></div>
       <div id="pantsLog" class="history-items" style="margin-top:10px"></div>
       <button type="button" id="fitBtn" class="btn btn-closer" style="width:100%;margin-top:10px">🎉 Housut mahtuu!</button>
@@ -2179,7 +2171,7 @@
           var row = document.createElement('div');
           row.className = 'history-row';
           var text = document.createElement('span');
-          text.textContent = p.date + ' · ' + (p.closer ? 'lähempänä' : 'kauempana') + (p.waist ? ' · ' + p.waist + ' cm' : '');
+          text.textContent = p.date + ' · ' + [p.waist ? p.waist + ' cm' : '', p.weight ? p.weight + ' kg' : ''].filter(Boolean).join(' · ');
           var del = document.createElement('button');
           del.type = 'button';
           del.className = 'history-remove';
@@ -2191,10 +2183,33 @@
         });
       }
 
-      function savePants(closer) {
-        var input = document.getElementById('waistInput');
-        state.pants.unshift({ date: getTodayStr(), closer: closer, waist: parseFloat(input.value) || null });
-        input.value = '';
+      function savePants() {
+        var waistEl = document.getElementById('waistInput');
+        var weightEl = document.getElementById('weightInput');
+        var waist = parseFloat(waistEl.value) || null;
+        var weight = parseFloat(weightEl.value) || null;
+        var out = document.getElementById('pantsFeedback');
+        out.classList.add('is-visible');
+        if (!waist && !weight) {
+          out.textContent = 'Kirjoita ensin vyötärö tai paino.';
+          return;
+        }
+        var diff = null;
+        [['waist', waist], ['weight', weight]].forEach(function (m) {
+          var prev = state.pants.find(function (p) { return p[m[0]]; });
+          if (diff === null && m[1] && prev) diff = m[1] - prev[m[0]];
+        });
+        var kind = diff === null ? 'first' : (diff < 0 ? 'down' : (diff > 0 ? 'up' : 'same'));
+        var jokes = {
+          first: ['Lähtötaso kirjattu. Housut pitävät nyt kirjaa sinusta.'],
+          down: ['Käyrä laskee! Nappi alkaa jo harkita yhteistyötä.', 'Alaspäin mennään, kuin hyvässä mäessä. Älä jarruta.', 'Housut huomasivat tämän ja ovat varovaisen toiveikkaita.'],
+          up: ['Käyrä nousee. Nappi on jättänyt eriävän mielipiteen.', 'Suunta on ylös, ja hissiä tässä ei pitänyt käyttää.', 'Kuivausrumpua voi syyttää vain kerran. Lenkille!'],
+          same: ['Tasamaata. Laudalla tässä jouduttaisiin jo potkimaan.', 'Ei muutosta. Nappi odottaa seuraavaa siirtoasi.']
+        }[kind];
+        out.textContent = jokes[Math.floor(Math.random() * jokes.length)];
+        state.pants.unshift({ date: getTodayStr(), waist: waist, weight: weight });
+        waistEl.value = '';
+        weightEl.value = '';
         saveState();
         renderPants();
       }
@@ -2208,6 +2223,7 @@
       }
 
       function bindExtras() {
+        document.getElementById('tightBtn').onclick = savePants;
         document.getElementById('logDate').onchange = function () {
           selectedDate = this.value && this.value <= getTodayStr() ? this.value : getTodayStr();
           renderStats(computeStats());
@@ -2283,7 +2299,7 @@
               idx = (idx + 1) % CLOSER_RESPONSES.length;
             }
             closerIdx = idx;
-            savePants(true);
+            
             pantsFeedback.textContent = 'Lähempänä tavoitetta: ' + CLOSER_RESPONSES[idx];
             pantsFeedback.classList.add('is-visible');
           });
@@ -2296,7 +2312,7 @@
               idx = (idx + 1) % FARTHER_RESPONSES.length;
             }
             fartherIdx = idx;
-            savePants(false);
+            
             pantsFeedback.textContent = 'Karattu tavoitteesta: ' + FARTHER_RESPONSES[idx];
             pantsFeedback.classList.add('is-visible');
           });
@@ -2468,14 +2484,15 @@
   var KEY = 'housuprojekti_v3', BK = 'housuprojekti_backup_at';
   function data() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
 
-  function chart() {
-    var box = document.getElementById('waistChart');
-    var pts = (data().pants || []).filter(function (x) { return x.waist; }).reverse().slice(-20);
-    if (pts.length < 2) { box.textContent = 'Vyötärökäyrä näkyy kahden mittauksen jälkeen.'; return; }
-    var v = pts.map(function (x) { return Number(x.waist); });
+  function curve(key, label, unit, color) {
+    var v = (data().pants || []).filter(function (x) { return x[key]; }).reverse().slice(-20).map(function (x) { return Number(x[key]); });
+    if (v.length < 2) return '<div>' + label + ': käyrä näkyy kahden mittauksen jälkeen.</div>';
     var min = Math.min.apply(null, v), max = Math.max.apply(null, v);
     var line = v.map(function (y, i) { return (5 + i * 290 / (v.length - 1)) + ',' + (65 - (y - min) / ((max - min) || 1) * 50); }).join(' ');
-    box.innerHTML = '<svg viewBox="0 0 300 75" style="width:100%" aria-hidden="true"><polyline points="' + line + '" fill="none" stroke="#34d399" stroke-width="3"/></svg><div>Vyötärö: ' + v[0] + ' → ' + v[v.length - 1] + ' cm</div>';
+    return '<div style="margin-top:8px">' + label + ': ' + v[0] + ' → ' + v[v.length - 1] + ' ' + unit + '</div><svg viewBox="0 0 300 75" style="width:100%" aria-hidden="true"><polyline points="' + line + '" fill="none" stroke="' + color + '" stroke-width="3"/></svg>';
+  }
+  function chart() {
+    document.getElementById('waistChart').innerHTML = curve('waist', 'Vyötärö', 'cm', '#34d399') + curve('weight', 'Paino', 'kg', '#c084fc');
   }
   new MutationObserver(chart).observe(document.getElementById('pantsLog'), { childList: true });
   chart();

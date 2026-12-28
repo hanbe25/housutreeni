@@ -1,0 +1,2292 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Housuprojekti – Treeniloki</title>
+  <style>
+    /* ==========================================================================
+       1. Design Tokens & Base Styles (Self-contained Dark Mode)
+       ========================================================================== */
+    :root {
+      --bg-canvas: #0b1120;
+      --bg-surface: #131c31;
+      --bg-surface-elevated: #1b2844;
+      --bg-input: #0e1627;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.32);
+
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --text-faint: #64748b;
+
+      --accent-emerald: #10b981;
+      --accent-emerald-soft: rgba(16, 185, 129, 0.15);
+
+      --accent-indigo: #6366f1;
+      --accent-indigo-soft: rgba(99, 102, 241, 0.16);
+
+      --accent-amber: #f59e0b;
+      --accent-amber-soft: rgba(245, 158, 11, 0.16);
+
+      --accent-rose: #f43f5e;
+      --accent-rose-soft: rgba(244, 63, 94, 0.16);
+
+      --accent-purple: #a855f7;
+      --accent-purple-soft: rgba(168, 85, 247, 0.16);
+
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-full: 9999px;
+
+      --shadow-card: 0 12px 28px -12px rgba(0, 0, 0, 0.55);
+      --shadow-btn: 0 6px 16px -6px rgba(0, 0, 0, 0.45);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button,
+    input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+    }
+
+    /* ==========================================================================
+       2. Layout & Cards
+       ========================================================================== */
+    .app-shell {
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 20px 16px 76px;
+    }
+
+    @media (min-width: 640px) {
+      .app-shell {
+        padding: 32px 24px 88px;
+      }
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    @media (min-width: 640px) {
+      .card {
+        padding: 24px;
+      }
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+    }
+
+    .section-subtitle {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       3. Top Bar & Buttons
+       ========================================================================== */
+    .top-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    @media (min-width: 640px) {
+      .top-bar {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-emerald);
+      margin-bottom: 4px;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+    }
+
+    @media (min-width: 640px) {
+      .app-title {
+        font-size: 30px;
+      }
+    }
+
+    .app-subtitle {
+      margin: 4px 0 0;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border-radius: var(--radius-md);
+      font-weight: 600;
+      font-size: 13.5px;
+      line-height: 1.25;
+      min-height: 40px;
+      padding: 9px 14px;
+      transition: transform 0.12s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-pants {
+      background: var(--accent-purple-soft);
+      border: 1px solid rgba(192, 132, 252, 0.42);
+      color: #f3e8ff;
+      box-shadow: var(--shadow-btn);
+    }
+
+    .btn-pants:hover {
+      background: rgba(168, 85, 247, 0.26);
+      border-color: rgba(216, 180, 254, 0.65);
+    }
+
+    .btn-ghost {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost:hover {
+      background: #243559;
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .btn-ghost.is-active {
+      background: var(--accent-amber-soft);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fde68a;
+    }
+
+    .btn-danger {
+      background: var(--accent-rose-soft);
+      border: 1px solid rgba(244, 63, 94, 0.42);
+      color: #fecdd3;
+    }
+
+    .btn-danger:hover {
+      background: rgba(244, 63, 94, 0.28);
+      color: #ffffff;
+    }
+
+    /* ==========================================================================
+       4. Pants Test Callout & Simulation Banner
+       ========================================================================== */
+    .pants-box {
+      display: none;
+      background: linear-gradient(135deg, rgba(88, 28, 135, 0.36), rgba(19, 28, 49, 0.96));
+      border: 1px solid rgba(192, 132, 252, 0.42);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-card);
+      animation: fadeSlide 0.2s ease-out;
+    }
+
+    .pants-box.is-open {
+      display: block;
+    }
+
+    .pants-box-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .pants-tag {
+      margin: 0 0 3px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #d8b4fe;
+    }
+
+    .pants-prompt {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .pants-close {
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      color: #e9d5ff;
+      flex-shrink: 0;
+    }
+
+    .pants-close:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+    }
+
+    .pants-choices {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn-closer {
+      background: var(--accent-emerald-soft);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #a7f3d0;
+    }
+
+    .btn-closer:hover {
+      background: rgba(16, 185, 129, 0.28);
+      color: #ffffff;
+    }
+
+    .btn-farther {
+      background: var(--accent-rose-soft);
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      color: #fecdd3;
+    }
+
+    .btn-farther:hover {
+      background: rgba(244, 63, 94, 0.28);
+      color: #ffffff;
+    }
+
+    .pants-response {
+      display: none;
+      margin-top: 12px;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      background: rgba(11, 17, 32, 0.72);
+      border: 1px solid rgba(192, 132, 252, 0.28);
+      font-size: 14px;
+      color: var(--text-primary);
+    }
+
+    .pants-response.is-visible {
+      display: block;
+    }
+
+    .sim-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--accent-amber-soft);
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      margin-bottom: 18px;
+      font-size: 13px;
+      color: #fde68a;
+    }
+
+    .sim-banner.is-visible {
+      display: flex;
+    }
+
+    /* ==========================================================================
+       5. Ärrinmurrin Meter
+       ========================================================================== */
+    .mood-card {
+      border-left: 5px solid #64748b;
+      transition: border-color 0.25s ease;
+    }
+
+    .mood-card[data-state="neutral"] {
+      border-left-color: #64748b;
+    }
+
+    .mood-card[data-state="good"] {
+      border-left-color: #10b981;
+    }
+
+    .mood-card[data-state="skeptical"] {
+      border-left-color: #eab308;
+    }
+
+    .mood-card[data-state="grumpy"] {
+      border-left-color: #f97316;
+    }
+
+    .mood-card[data-state="furious"] {
+      border-left-color: #ef4444;
+    }
+
+    .mood-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    @media (min-width: 640px) {
+      .mood-layout {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .mood-main {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .mood-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      flex-shrink: 0;
+    }
+
+    .mood-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .mood-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .mood-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: var(--radius-full);
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    .mood-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+
+    .mood-text {
+      margin: 5px 0 0;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .meter-panel {
+      width: 100%;
+    }
+
+    @media (min-width: 640px) {
+      .meter-panel {
+        width: 215px;
+        flex-shrink: 0;
+      }
+    }
+
+    .meter-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 10px;
+      border-radius: var(--radius-full);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: var(--radius-full);
+      background: #64748b;
+      transition: width 0.35s ease, background-color 0.35s ease;
+    }
+
+    /* ==========================================================================
+       6. Monthly Goal Progress Card
+       ========================================================================== */
+    .goal-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .goal-count-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .goal-count {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .goal-of {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .goal-pct {
+      font-size: 14px;
+      font-weight: 800;
+      color: #34d399;
+    }
+
+    .goal-target-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .goal-target-ctrl label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .goal-input {
+      width: 70px;
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .goal-track {
+      width: 100%;
+      height: 14px;
+      border-radius: var(--radius-full);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+
+    .goal-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: var(--radius-full);
+      background: linear-gradient(90deg, #10b981, #34d399);
+      transition: width 0.35s ease;
+    }
+
+    .goal-comment {
+      margin: 10px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       7. Stats Strip
+       ========================================================================== */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 15px 12px;
+      text-align: center;
+      box-shadow: var(--shadow-card);
+    }
+
+    @media (min-width: 640px) {
+      .stat-card {
+        padding: 18px 16px;
+        text-align: left;
+      }
+    }
+
+    .stat-label {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .stat-val {
+      margin: 6px 0 2px;
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    @media (min-width: 640px) {
+      .stat-val {
+        font-size: 28px;
+      }
+    }
+
+    .stat-val.emerald {
+      color: #34d399;
+    }
+
+    .stat-val.amber {
+      color: #fbbf24;
+    }
+
+    .stat-sub {
+      margin: 0;
+      font-size: 11.5px;
+      color: var(--text-faint);
+    }
+
+    /* ==========================================================================
+       8. Quick Log Buttons
+       ========================================================================== */
+    .date-badge {
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: var(--radius-full);
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    .quick-buttons {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .quick-buttons {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .quick-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 15px 16px;
+      border-radius: var(--radius-md);
+      text-align: left;
+      transition: transform 0.12s ease, background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .quick-btn:active {
+      transform: scale(0.98);
+    }
+
+    .quick-btn-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .quick-btn-desc {
+      font-size: 12px;
+      opacity: 0.85;
+    }
+
+    .quick-btn--workout {
+      background: var(--accent-indigo-soft);
+      border: 1px solid rgba(129, 140, 248, 0.36);
+      color: #e0e7ff;
+    }
+
+    .quick-btn--workout:hover {
+      background: rgba(99, 102, 241, 0.25);
+      border-color: rgba(165, 180, 252, 0.62);
+    }
+
+    .quick-btn--walk {
+      background: var(--accent-emerald-soft);
+      border: 1px solid rgba(52, 211, 153, 0.36);
+      color: #d1fae5;
+    }
+
+    .quick-btn--walk:hover {
+      background: rgba(16, 185, 129, 0.25);
+      border-color: rgba(110, 231, 183, 0.62);
+    }
+
+    .quick-btn--both {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(99, 102, 241, 0.22));
+      border: 1px solid rgba(148, 163, 184, 0.38);
+      color: #ffffff;
+    }
+
+    .quick-btn--both:hover {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.32), rgba(99, 102, 241, 0.32));
+      border-color: rgba(248, 250, 252, 0.55);
+    }
+
+    /* ==========================================================================
+       9. Weekly View (Mon–Sun)
+       ========================================================================== */
+    .week-strip {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    @media (min-width: 640px) {
+      .week-strip {
+        gap: 10px;
+      }
+    }
+
+    .week-day {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 82px;
+      padding: 9px 4px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    @media (min-width: 640px) {
+      .week-day {
+        min-height: 92px;
+        padding: 11px 8px;
+      }
+    }
+
+    .week-day:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-surface-elevated);
+    }
+
+    .week-day.is-selected {
+      border-color: var(--accent-emerald);
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.28);
+    }
+
+    .week-day.is-today .week-day-num {
+      color: #34d399;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .week-day-name {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .week-day-num {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 2px 0;
+    }
+
+    .week-indicators {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 10px;
+    }
+
+    .ind-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: var(--radius-full);
+    }
+
+    .ind-dot--workout {
+      background: #818cf8;
+    }
+
+    .ind-dot--walk {
+      background: #34d399;
+    }
+
+    .week-day-meta {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-faint);
+    }
+
+    .week-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .legend-entry {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ==========================================================================
+       10. 6-Exercise Kotitreeni Checklist
+       ========================================================================== */
+    .checklist-top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .checklist-counter {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: var(--radius-full);
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    .checklist-counter.is-done {
+      background: var(--accent-emerald-soft);
+      border-color: rgba(52, 211, 153, 0.52);
+      color: #6ee7b7;
+    }
+
+    .exercise-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .exercise-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .exercise-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 13px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      transition: background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .exercise-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .exercise-card.is-checked {
+      background: rgba(16, 185, 129, 0.08);
+      border-color: rgba(52, 211, 153, 0.42);
+    }
+
+    .exercise-check {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      flex-shrink: 0;
+      accent-color: #10b981;
+      cursor: pointer;
+    }
+
+    .exercise-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .exercise-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .exercise-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .exercise-card.is-checked .exercise-title {
+      text-decoration: line-through;
+      color: #a7f3d0;
+    }
+
+    .exercise-target {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      background: var(--bg-surface-elevated);
+      color: var(--text-secondary);
+    }
+
+    .exercise-note {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .checklist-footer {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .checklist-footer {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .checklist-prompt {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .checklist-prompt.is-ready {
+      color: #6ee7b7;
+      font-weight: 600;
+    }
+
+    .btn-complete-workout {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      padding: 11px 16px;
+    }
+
+    .btn-complete-workout:hover {
+      background: #243559;
+      color: var(--text-primary);
+    }
+
+    .btn-complete-workout.is-highlighted {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: #6ee7b7;
+      color: #ffffff;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.28), 0 10px 22px -6px rgba(16, 185, 129, 0.55);
+    }
+
+    /* ==========================================================================
+       11. History & Reset Controls
+       ========================================================================== */
+    .history-items {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-empty {
+      margin: 0;
+      padding: 18px;
+      text-align: center;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      background: var(--bg-input);
+      border: 1px dashed var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    .history-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .history-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .history-label {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .history-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .history-remove {
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 600;
+      color: #fda4af;
+      background: rgba(244, 63, 94, 0.1);
+      border: 1px solid rgba(244, 63, 94, 0.25);
+      flex-shrink: 0;
+    }
+
+    .history-remove:hover {
+      background: rgba(244, 63, 94, 0.22);
+      color: #ffffff;
+    }
+
+    .history-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    /* ==========================================================================
+       12. Toast & Confirmation Modal
+       ========================================================================== */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      z-index: 60;
+      transform: translate(-50%, 16px);
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(2, 6, 23, 0.78);
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .modal-desc {
+      margin: 0 0 18px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    @keyframes fadeSlide {
+      from {
+        opacity: 0;
+        transform: translateY(-5px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div>
+        <div class="eyebrow">Talvikunto &amp; Vyötärö</div>
+        <h1 class="app-title">Housuprojekti – Treeniloki</h1>
+        <p class="app-subtitle">Vanhat lumilautahousut pysyvät jalassa ja uudet kaupassa.</p>
+      </div>
+      <div class="top-actions">
+        <button id="testPantsBtn" type="button" class="btn btn-pants">
+          <span>👖</span>
+          <span>Testaa housuja</span>
+        </button>
+        <button id="testMoodBtn" type="button" class="btn btn-ghost">
+          <span>😠</span>
+          <span>Testaa ärrinmurrin</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Toggleable Pants Choice & Deadpan Feedback Box (No history stored) -->
+    <section id="pantsTestBox" class="pants-box" aria-label="Housutesti">
+      <div class="pants-box-top">
+        <div>
+          <p class="pants-tag">Housutesti · Ilman kirjanpitoa</p>
+          <p class="pants-prompt">Kumpi suunta tällä kertaa?</p>
+        </div>
+        <button id="closePantsBoxBtn" type="button" class="pants-close" aria-label="Sulje housutesti">
+          ✕
+        </button>
+      </div>
+      <div class="pants-choices">
+        <button id="closerToGoalBtn" type="button" class="btn btn-closer">
+          <span>✅</span>
+          <span>Lähempänä tavoitetta</span>
+        </button>
+        <button id="fartherFromGoalBtn" type="button" class="btn btn-farther">
+          <span>⚠️</span>
+          <span>Karattu tavoitteesta</span>
+        </button>
+      </div>
+      <div id="pantsFeedback" class="pants-response" role="status" aria-live="polite"></div>
+    </section>
+
+    <!-- Simulation Mode Banner -->
+    <div id="simBanner" class="sim-banner" role="status" aria-live="polite">
+      <span id="simBannerText">Simulointi käynnissä.</span>
+      <button id="exitSimBtn" type="button" class="btn btn-ghost">Palaa todelliseen tilaan</button>
+    </div>
+
+    <!-- Ärrinmurrin Meter Card -->
+    <section id="moodCard" class="card mood-card" data-state="neutral">
+      <div class="mood-layout">
+        <div class="mood-main">
+          <div id="moodIcon" class="mood-icon" aria-hidden="true">😐</div>
+          <div>
+            <div class="mood-meta">
+              <span class="mood-kicker">Ärrinmurrin-mittari</span>
+              <span id="moodBadge" class="mood-pill">Neutraali · Ei merkintöjä</span>
+            </div>
+            <h2 id="moodTitle" class="mood-title">Odottava tila</h2>
+            <p id="moodText" class="mood-text">
+              Merkintöjä ei ole vielä kirjattu. Aloitetaan rauhallisesti ilman turhaa ininää.
+            </p>
+          </div>
+        </div>
+        <div class="meter-panel">
+          <div class="meter-labels">
+            <span>Ärrinmurrin</span>
+            <span id="moodPercent">0 %</span>
+          </div>
+          <div class="meter-track">
+            <div id="moodBarFill" class="meter-fill"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Monthly Goal Progress Card -->
+    <section class="card">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Kuukauden tavoite</h2>
+          <p class="section-subtitle">Kotitreenit ja 6 km kävelyt kerryttävät saldoa</p>
+        </div>
+        <div class="goal-target-ctrl">
+          <label for="monthlyTargetInput">Tavoite / kk:</label>
+          <input id="monthlyTargetInput" class="goal-input" type="number" min="1" max="62" value="12" />
+        </div>
+      </div>
+      <div class="goal-header-row">
+        <div class="goal-count-wrap">
+          <span id="goalDoneCount" class="goal-count">0</span>
+          <span id="goalTargetLabel" class="goal-of">/ 12 merkintää</span>
+        </div>
+        <span id="goalPctText" class="goal-pct">0 %</span>
+      </div>
+      <div class="goal-track">
+        <div id="goalBarFill" class="goal-fill"></div>
+      </div>
+      <p id="goalComment" class="goal-comment">Nolla on nolla, mutta jostain se nollakin alkaa.</p>
+    </section>
+
+    <!-- Summary Stats Row -->
+    <section class="stats-row" aria-label="Yhteenveto">
+      <div class="stat-card">
+        <p class="stat-label">Tämä viikko</p>
+        <p id="weekCountVal" class="stat-val">0</p>
+        <p class="stat-sub">suoritusta (ma–su)</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-label">Kävelykilometrit</p>
+        <p id="walkKmVal" class="stat-val emerald">0 km</p>
+        <p class="stat-sub">6 km / kävely</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-label">Putki</p>
+        <p id="streakVal" class="stat-val amber">0 pv</p>
+        <p class="stat-sub">aktiivisia päiviä</p>
+      </div>
+    </section>
+
+    <!-- Quick Log Card -->
+    <section class="card">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Pikakirjaus</h2>
+          <p class="section-subtitle">Valitse viikosta päivä tai kirjaa suoraan tälle päivälle</p>
+        </div>
+        <span id="selectedDateBadge" class="date-badge">Tänään</span>
+      </div>
+      <div class="quick-buttons">
+        <button id="quickWorkoutBtn" type="button" class="quick-btn quick-btn--workout">
+          <span class="quick-btn-title">
+            <span>🏋️</span>
+            <span>Kotitreeni</span>
+          </span>
+          <span class="quick-btn-desc">Käsipainot &amp; keskivartalo</span>
+        </button>
+        <button id="quickWalkBtn" type="button" class="quick-btn quick-btn--walk">
+          <span class="quick-btn-title">
+            <span>🚶</span>
+            <span>6 km kävely</span>
+          </span>
+          <span class="quick-btn-desc">+6 km vyötärölenkki</span>
+        </button>
+        <button id="quickBothBtn" type="button" class="quick-btn quick-btn--both">
+          <span class="quick-btn-title">
+            <span>⚡</span>
+            <span>Molemmat</span>
+          </span>
+          <span class="quick-btn-desc">Kotitreeni + 6 km kävely</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Weekly View Card (Mon–Sun) -->
+    <section class="card">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Viikkonäkymä (ma–su)</h2>
+          <p class="section-subtitle">Klikkaa päivää vaihtaaksesi kirjauspäivää</p>
+        </div>
+      </div>
+      <div id="weekStrip" class="week-strip"></div>
+      <div class="week-legend">
+        <span class="legend-entry">
+          <span class="ind-dot ind-dot--workout"></span>
+          <span>Kotitreeni</span>
+        </span>
+        <span class="legend-entry">
+          <span class="ind-dot ind-dot--walk"></span>
+          <span>6 km kävely</span>
+        </span>
+      </div>
+    </section>
+
+    <!-- 6-Exercise Checklist Card -->
+    <section class="card">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Kotitreeni – muistilista</h2>
+          <p class="section-subtitle">3 kierrosta · lepo 1–2 min kierrosten välissä</p>
+        </div>
+        <div class="checklist-top-right">
+          <span id="checklistCounter" class="checklist-counter">0 / 6 tehty</span>
+          <button id="resetChecksBtn" type="button" class="btn btn-ghost">Nollaa ruksit</button>
+        </div>
+      </div>
+
+      <div id="exerciseGrid" class="exercise-grid"></div>
+
+      <div class="checklist-footer">
+        <p id="checklistPrompt" class="checklist-prompt">
+          Ruksi liikkeet sitä mukaa kun teet ne.
+        </p>
+        <button id="completeChecklistWorkoutBtn" type="button" class="btn btn-complete-workout">
+          <span>✓</span>
+          <span>Kirjaa kotitreeni tehdyksi</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Recent Log History Card -->
+    <section class="card">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Viimeisimmät merkinnät</h2>
+          <p class="section-subtitle">Poista yksittäinen merkintä tarvittaessa</p>
+        </div>
+      </div>
+      <div id="historyList" class="history-items"></div>
+      <div class="history-footer">
+        <span class="section-subtitle">Tallennus: selaimen localStorage</span>
+        <button id="openResetModalBtn" type="button" class="btn btn-danger">Nollaa tiedot</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="resetModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+    <div class="modal-card">
+      <h2 id="resetModalTitle" class="modal-title">Nollataanko kaikki tiedot?</h2>
+      <p class="modal-desc">
+        Tämä poistaa kaikki kirjatut treenit, kävelyt, ruksit ja tavoiteasetuksen tästä selaimesta.
+      </p>
+      <div class="modal-actions">
+        <button id="cancelResetBtn" type="button" class="btn btn-ghost">Peruuta</button>
+        <button id="confirmResetBtn" type="button" class="btn btn-danger">Kyllä, nollaa</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'housuprojekti_v3';
+
+      var EXERCISES = [
+        {
+          id: 'goblet_squat',
+          name: 'Maljakyykky (Goblet squat)',
+          reps: '10–12 toistoa',
+          note: 'Käsipaino rintaa vasten, selkä suorana ja kantapäät maassa.'
+        },
+        {
+          id: 'db_row',
+          name: 'Kulmasoutu käsipainoilla',
+          reps: '10–12 toistoa / käsi',
+          note: 'Nojaa eteen selkä suorana ja vedä painot kohti kylkiä.'
+        },
+        {
+          id: 'pushup',
+          name: 'Punnerrus',
+          reps: '8–15 toistoa',
+          note: 'Lattialla tai kädet korotettuna; pidä keskivartalo tiukkana.'
+        },
+        {
+          id: 'oh_press',
+          name: 'Pystypunnerrus käsipainoilla',
+          reps: '10–12 toistoa',
+          note: 'Punnerra suoraan ylös, älä päästä alaselkää notkolle.'
+        },
+        {
+          id: 'rev_lunge',
+          name: 'Askelkyykky taaksepäin',
+          reps: '8–10 toistoa / jalka',
+          note: 'Astu reilu askel taakse ja ponnista etujalalla ylös.'
+        },
+        {
+          id: 'core_combo',
+          name: 'Keskivartalo: Lankku / Venäläinen kierto',
+          reps: '30–60 s tai 16–20 kiertoa',
+          note: 'Hallittu keskivartalon pito tai kiertoliike loppuun.'
+        }
+      ];
+
+      var CLOSER_RESPONSES = [
+        'Nappi meni kiinni ilman erityistä voimistelua. Älä vielä tilaa paraatia, mutta suunta on oikea.',
+        'Vyötäröllä pientä tilaa. Lumilautahousut selvisivät taas yhdestä kierroksesta.',
+        'Kappas, kehitystä. Ei huono, joskin karkkipussi on edelleen pahin vihollinen.'
+      ];
+
+      var FARTHER_RESPONSES = [
+        'Aina voi syyttää kuivausrumpua. Todellisuudessa iltapalat taitavat olla turhan ruokaisia.',
+        'Nappi ei mahdu kiinni uloshengityksellä. Jos pidät hengitystä hissille asti, ehkä pärjäät.',
+        'Vyötärö kiristää ja housut muistuttavat, ettei sohvalla makaaminen ole vyötäröliike.'
+      ];
+
+      var MOOD_LEVELS = [
+        {
+          state: 'neutral',
+          icon: '😐',
+          badge: 'Neutraali · Ei merkintöjä',
+          title: 'Odottava tila',
+          text: 'Merkintöjä ei ole vielä kirjattu. Aloitetaan rauhallisesti ilman turhaa ininää.',
+          percent: 0,
+          color: '#64748b'
+        },
+        {
+          state: 'good',
+          icon: '😌',
+          badge: 'Tyytyväinen · Liikettä alla',
+          title: 'Ihan kelpo meininki',
+          text: 'Housujen nappi ei ainakaan kiristä tänään liikaa. Jatka samaa rataa.',
+          percent: 18,
+          color: '#10b981'
+        },
+        {
+          state: 'skeptical',
+          icon: '🤨',
+          badge: 'Epäilevä · Muutama päivä taukoa',
+          title: 'Alkaa tulla kysymyksiä',
+          text: 'Kävelyt ja käsipainot ovat kuulemma olemassa, mutta tällä hetkellä ne ovat lähinnä teoriaa.',
+          percent: 46,
+          color: '#eab308'
+        },
+        {
+          state: 'grumpy',
+          icon: '😠',
+          badge: 'Ärrinmurrin · Liian pitkä paussi',
+          title: 'Nyt alkaa murista',
+          text: 'Lumilautahousut katselevat kaapista epäuskoisesti. Joko lenkille tai myönnä että uudet maksaa.',
+          percent: 74,
+          color: '#f97316'
+        },
+        {
+          state: 'furious',
+          icon: '🤬',
+          badge: 'Täysi ärrinmurrin · Sohva voitti',
+          title: 'Täysi ärrinmurrin päällä',
+          text: 'Tämä näyttää jo siltä, että vyötärö kasvaa pelkästä kalenterin tuijottamisesta. Nyt ylös.',
+          percent: 100,
+          color: '#ef4444'
+        }
+      ];
+
+      var GOAL_COMMENTS = [
+        'Nolla on nolla, mutta jostain se nollakin alkaa.',
+        'Alku on tehty. Vielä ei tarvitse juhlia, mutta ei tarvitse hävetäkään.',
+        'Hyvä vauhti käynnissä. Housut pysyvät vielä turvassa.',
+        'Puoliväli tai parempi jo hanskassa – pidä rutiini kasassa.',
+        'Tavoite kasassa tai ylittynyt. Vanhat lumilautahousut kiittävät.'
+      ];
+
+      var simDays = null;
+      var selectedDate = getTodayStr();
+      var closerIdx = -1;
+      var fartherIdx = -1;
+      var toastTimer = null;
+
+      var state = loadState();
+
+      // ========================================================================
+      // Date & Storage Helpers (Null & Error Safe)
+      // ========================================================================
+      function getTodayStr() {
+        var now = new Date();
+        return formatDateStr(now);
+      }
+
+      function formatDateStr(d) {
+        var y = d.getFullYear();
+        var m = String(d.getMonth() + 1).padStart(2, '0');
+        var day = String(d.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
+      }
+
+      function parseDateStr(str) {
+        if (!str || typeof str !== 'string') return new Date();
+        var parts = str.split('-');
+        if (parts.length !== 3) return new Date();
+        var y = parseInt(parts[0], 10);
+        var m = parseInt(parts[1], 10) - 1;
+        var day = parseInt(parts[2], 10);
+        if (isNaN(y) || isNaN(m) || isNaN(day)) return new Date();
+        return new Date(y, m, day);
+      }
+
+      function diffDays(laterStr, earlierStr) {
+        var a = parseDateStr(laterStr);
+        var b = parseDateStr(earlierStr);
+        var utcA = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+        var utcB = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+        return Math.round((utcA - utcB) / 86400000);
+      }
+
+      function formatDisplayDate(str) {
+        var today = getTodayStr();
+        if (str === today) return 'Tänään (' + str + ')';
+        var d = parseDateStr(str);
+        var dayNames = ['su', 'ma', 'ti', 'ke', 'to', 'pe', 'la'];
+        return dayNames[d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.';
+      }
+
+      function getDefaultState() {
+        return {
+          monthlyTarget: 12,
+          entries: [],
+          checkedExercises: {}
+        };
+      }
+
+      function loadState() {
+        var fallback = getDefaultState();
+        try {
+          if (!window.localStorage) return fallback;
+          var raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return fallback;
+          var parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return fallback;
+
+          var target = parseInt(parsed.monthlyTarget, 10);
+          if (isNaN(target) || target < 1) target = 12;
+          if (target > 62) target = 62;
+
+          var cleanEntries = [];
+          if (Array.isArray(parsed.entries)) {
+            for (var i = 0; i < parsed.entries.length; i++) {
+              var item = parsed.entries[i];
+              if (item && typeof item === 'object' && item.date && item.type) {
+                cleanEntries.push({
+                  id: String(item.id || (Date.now() + '_' + i)),
+                  date: String(item.date),
+                  type: String(item.type),
+                  workout: Boolean(item.workout),
+                  walkKm: Number(item.walkKm) || 0,
+                  createdAt: Number(item.createdAt) || Date.now()
+                });
+              }
+            }
+          }
+
+          var cleanChecks = {};
+          if (parsed.checkedExercises && typeof parsed.checkedExercises === 'object') {
+            for (var k = 0; k < EXERCISES.length; k++) {
+              var exId = EXERCISES[k].id;
+              if (parsed.checkedExercises[exId]) {
+                cleanChecks[exId] = true;
+              }
+            }
+          }
+
+          return {
+            monthlyTarget: target,
+            entries: cleanEntries,
+            checkedExercises: cleanChecks
+          };
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function saveState() {
+        try {
+          if (!window.localStorage) return;
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage quota or iframe sandbox errors safely
+        }
+      }
+
+      function showToast(msg) {
+        var el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('is-visible');
+        if (toastTimer) {
+          window.clearTimeout(toastTimer);
+        }
+        toastTimer = window.setTimeout(function () {
+          el.classList.remove('is-visible');
+        }, 2600);
+      }
+
+      // ========================================================================
+      // Logging & Calculations
+      // ========================================================================
+      function addEntry(mode, dateStr) {
+        var targetDate = dateStr || selectedDate || getTodayStr();
+        var workout = mode === 'workout' || mode === 'both';
+        var walk = mode === 'walk' || mode === 'both';
+        var label = mode === 'both'
+          ? 'Kotitreeni + 6 km kävely'
+          : (mode === 'walk' ? '6 km kävely' : 'Kotitreeni');
+
+        state.entries.unshift({
+          id: String(Date.now()) + '_' + Math.random().toString(36).slice(2, 7),
+          date: targetDate,
+          type: label,
+          workout: workout,
+          walkKm: walk ? 6 : 0,
+          createdAt: Date.now()
+        });
+
+        // Exit simulation once real workout/walk is logged
+        simDays = null;
+        saveState();
+        renderAll();
+        showToast('Kirjattu: ' + label + ' (' + formatDisplayDate(targetDate) + ')');
+      }
+
+      function removeEntry(id) {
+        if (!id) return;
+        state.entries = state.entries.filter(function (entry) {
+          return entry.id !== id;
+        });
+        saveState();
+        renderAll();
+        showToast('Merkintä poistettu.');
+      }
+
+      function getLatestEntryDate() {
+        if (!state.entries.length) return null;
+        var latest = state.entries[0].date;
+        for (var i = 1; i < state.entries.length; i++) {
+          if (state.entries[i].date > latest) {
+            latest = state.entries[i].date;
+          }
+        }
+        return latest;
+      }
+
+      function computeMoodLevel() {
+        if (typeof simDays === 'number') {
+          if (simDays <= 1) return MOOD_LEVELS[1];
+          if (simDays <= 3) return MOOD_LEVELS[2];
+          if (simDays <= 6) return MOOD_LEVELS[3];
+          return MOOD_LEVELS[4];
+        }
+
+        // Strict neutral initial state when zero entries exist
+        if (!state.entries.length) {
+          return MOOD_LEVELS[0];
+        }
+
+        var latestDate = getLatestEntryDate();
+        var daysAgo = diffDays(getTodayStr(), latestDate);
+        if (daysAgo <= 1) return MOOD_LEVELS[1];
+        if (daysAgo <= 3) return MOOD_LEVELS[2];
+        if (daysAgo <= 6) return MOOD_LEVELS[3];
+        return MOOD_LEVELS[4];
+      }
+
+      function getWeekRangeStrings() {
+        var now = new Date();
+        var day = now.getDay(); // 0 = Sun, 1 = Mon ...
+        var diffToMon = day === 0 ? -6 : 1 - day;
+        var monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon);
+        var labels = ['Ma', 'Ti', 'Ke', 'To', 'Pe', 'La', 'Su'];
+        var list = [];
+
+        for (var i = 0; i < 7; i++) {
+          var d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+          list.push({
+            label: labels[i],
+            dayNum: d.getDate(),
+            dateStr: formatDateStr(d)
+          });
+        }
+        return list;
+      }
+
+      function computeStats() {
+        var now = new Date();
+        var currentMonthPrefix = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+        var weekDays = getWeekRangeStrings();
+        var weekMap = {};
+        for (var w = 0; w < weekDays.length; w++) {
+          weekMap[weekDays[w].dateStr] = true;
+        }
+
+        var monthCount = 0;
+        var weekCount = 0;
+        var totalKm = 0;
+        var activeDateMap = {};
+
+        for (var i = 0; i < state.entries.length; i++) {
+          var e = state.entries[i];
+          if (e.date && e.date.indexOf(currentMonthPrefix) === 0) {
+            monthCount += 1;
+          }
+          if (weekMap[e.date]) {
+            weekCount += 1;
+          }
+          totalKm += Number(e.walkKm) || 0;
+          if (e.date) {
+            activeDateMap[e.date] = true;
+          }
+        }
+
+        // Streak calculation ending today or yesterday if active
+        var streak = 0;
+        var todayStr = getTodayStr();
+        var cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        if (!activeDateMap[todayStr]) {
+          var yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+          if (activeDateMap[formatDateStr(yesterday)]) {
+            cursor = yesterday;
+          } else {
+            cursor = null;
+          }
+        }
+
+        while (cursor) {
+          var key = formatDateStr(cursor);
+          if (activeDateMap[key]) {
+            streak += 1;
+            cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() - 1);
+          } else {
+            break;
+          }
+        }
+
+        return {
+          monthCount: monthCount,
+          weekCount: weekCount,
+          totalKm: totalKm,
+          streak: streak,
+          activeDateMap: activeDateMap
+        };
+      }
+
+      // ========================================================================
+      // Render Functions
+      // ========================================================================
+      function renderMood(stats) {
+        var moodCard = document.getElementById('moodCard');
+        var moodIcon = document.getElementById('moodIcon');
+        var moodBadge = document.getElementById('moodBadge');
+        var moodTitle = document.getElementById('moodTitle');
+        var moodText = document.getElementById('moodText');
+        var moodPercent = document.getElementById('moodPercent');
+        var moodBarFill = document.getElementById('moodBarFill');
+        var simBanner = document.getElementById('simBanner');
+        var simBannerText = document.getElementById('simBannerText');
+        var testMoodBtn = document.getElementById('testMoodBtn');
+
+        var level = computeMoodLevel();
+
+        if (typeof simDays === 'number') {
+          if (simBanner) simBanner.classList.add('is-visible');
+          if (simBannerText) {
+            simBannerText.textContent = 'Simuloidaan ' + simDays + ' päivää edellisestä merkinnästä.';
+          }
+          if (testMoodBtn) testMoodBtn.classList.add('is-active');
+        } else {
+          if (simBanner) simBanner.classList.remove('is-visible');
+          if (testMoodBtn) testMoodBtn.classList.remove('is-active');
+        }
+
+        if (moodCard) moodCard.setAttribute('data-state', level.state);
+        if (moodIcon) moodIcon.textContent = level.icon;
+        if (moodBadge) {
+          if (typeof simDays === 'number') {
+            moodBadge.textContent = 'Simuloitu · +' + simDays + ' pv';
+          } else if (!state.entries.length) {
+            moodBadge.textContent = 'Neutraali · Ei merkintöjä';
+          } else {
+            var latest = getLatestEntryDate();
+            var ago = diffDays(getTodayStr(), latest);
+            moodBadge.textContent = level.badge.split('·')[0].trim() + ' · ' + (ago <= 0 ? 'Tänään' : ago + ' pv sitten');
+          }
+        }
+        if (moodTitle) moodTitle.textContent = level.title;
+        if (moodText) moodText.textContent = level.text;
+        if (moodPercent) moodPercent.textContent = level.percent + ' %';
+        if (moodBarFill) {
+          moodBarFill.style.width = level.percent + '%';
+          moodBarFill.style.backgroundColor = level.color;
+        }
+      }
+
+      function renderGoal(stats) {
+        var targetInput = document.getElementById('monthlyTargetInput');
+        var doneCountEl = document.getElementById('goalDoneCount');
+        var targetLabelEl = document.getElementById('goalTargetLabel');
+        var pctTextEl = document.getElementById('goalPctText');
+        var barFillEl = document.getElementById('goalBarFill');
+        var commentEl = document.getElementById('goalComment');
+
+        var target = Math.max(1, parseInt(state.monthlyTarget, 10) || 12);
+        var done = stats.monthCount;
+        var pct = Math.min(100, Math.round((done / target) * 100));
+
+        if (targetInput && document.activeElement !== targetInput) {
+          targetInput.value = String(target);
+        }
+        if (doneCountEl) doneCountEl.textContent = String(done);
+        if (targetLabelEl) targetLabelEl.textContent = '/ ' + target + ' merkintää';
+        if (pctTextEl) pctTextEl.textContent = pct + ' %';
+        if (barFillEl) barFillEl.style.width = pct + '%';
+
+        var commentIdx = 0;
+        if (done >= target) {
+          commentIdx = 4;
+        } else if (pct >= 65) {
+          commentIdx = 3;
+        } else if (pct >= 35) {
+          commentIdx = 2;
+        } else if (done > 0) {
+          commentIdx = 1;
+        }
+        if (commentEl) commentEl.textContent = GOAL_COMMENTS[commentIdx];
+      }
+
+      function renderStats(stats) {
+        var weekVal = document.getElementById('weekCountVal');
+        var kmVal = document.getElementById('walkKmVal');
+        var streakVal = document.getElementById('streakVal');
+        var dateBadge = document.getElementById('selectedDateBadge');
+
+        if (weekVal) weekVal.textContent = String(stats.weekCount);
+        if (kmVal) kmVal.textContent = stats.totalKm + ' km';
+        if (streakVal) streakVal.textContent = stats.streak + ' pv';
+        if (dateBadge) dateBadge.textContent = formatDisplayDate(selectedDate);
+      }
+
+      function renderWeek() {
+        var strip = document.getElementById('weekStrip');
+        if (!strip) return;
+
+        var weekDays = getWeekRangeStrings();
+        var todayStr = getTodayStr();
+        var frag = document.createDocumentFragment();
+
+        for (var i = 0; i < weekDays.length; i++) {
+          var dayInfo = weekDays[i];
+          var hasWorkout = false;
+          var hasWalk = false;
+          var count = 0;
+
+          for (var j = 0; j < state.entries.length; j++) {
+            var item = state.entries[j];
+            if (item.date === dayInfo.dateStr) {
+              count += 1;
+              if (item.workout) hasWorkout = true;
+              if ((Number(item.walkKm) || 0) > 0) hasWalk = true;
+            }
+          }
+
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'week-day';
+          if (dayInfo.dateStr === selectedDate) btn.classList.add('is-selected');
+          if (dayInfo.dateStr === todayStr) btn.classList.add('is-today');
+          btn.setAttribute('data-date', dayInfo.dateStr);
+
+          var nameSpan = document.createElement('span');
+          nameSpan.className = 'week-day-name';
+          nameSpan.textContent = dayInfo.label;
+
+          var numSpan = document.createElement('span');
+          numSpan.className = 'week-day-num';
+          numSpan.textContent = String(dayInfo.dayNum);
+
+          var indDiv = document.createElement('div');
+          indDiv.className = 'week-indicators';
+          if (hasWorkout) {
+            var wDot = document.createElement('span');
+            wDot.className = 'ind-dot ind-dot--workout';
+            wDot.title = 'Kotitreeni';
+            indDiv.appendChild(wDot);
+          }
+          if (hasWalk) {
+            var kDot = document.createElement('span');
+            kDot.className = 'ind-dot ind-dot--walk';
+            kDot.title = '6 km kävely';
+            indDiv.appendChild(kDot);
+          }
+
+          var metaSpan = document.createElement('span');
+          metaSpan.className = 'week-day-meta';
+          metaSpan.textContent = count > 0 ? count + ' krt' : '–';
+
+          btn.appendChild(nameSpan);
+          btn.appendChild(numSpan);
+          btn.appendChild(indDiv);
+          btn.appendChild(metaSpan);
+
+          (function (dStr) {
+            btn.addEventListener('click', function () {
+              selectedDate = dStr;
+              renderStats(computeStats());
+              renderWeek();
+              showToast('Valittu päivä: ' + formatDisplayDate(dStr));
+            });
+          })(dayInfo.dateStr);
+
+          frag.appendChild(btn);
+        }
+
+        strip.innerHTML = '';
+        strip.appendChild(frag);
+      }
+
+      function renderChecklist() {
+        var grid = document.getElementById('exerciseGrid');
+        var counter = document.getElementById('checklistCounter');
+        var prompt = document.getElementById('checklistPrompt');
+        var completeBtn = document.getElementById('completeChecklistWorkoutBtn');
+        if (!grid) return;
+
+        var checkedCount = 0;
+        for (var c = 0; c < EXERCISES.length; c++) {
+          if (state.checkedExercises[EXERCISES[c].id]) {
+            checkedCount += 1;
+          }
+        }
+
+        var allDone = checkedCount === EXERCISES.length;
+
+        if (counter) {
+          counter.textContent = checkedCount + ' / ' + EXERCISES.length + ' tehty';
+          if (allDone) {
+            counter.classList.add('is-done');
+          } else {
+            counter.classList.remove('is-done');
+          }
+        }
+
+        if (prompt) {
+          if (allDone) {
+            prompt.textContent = 'Kaikki 6 liikettä ruksattu! Kirjaa kotitreeni tehdyksi – ruksit nollaantuvat automaattisesti.';
+            prompt.classList.add('is-ready');
+          } else {
+            prompt.textContent = 'Ruksi liikkeet sitä mukaa kun teet ne (' + (EXERCISES.length - checkedCount) + ' jäljellä).';
+            prompt.classList.remove('is-ready');
+          }
+        }
+
+        if (completeBtn) {
+          if (allDone) {
+            completeBtn.classList.add('is-highlighted');
+          } else {
+            completeBtn.classList.remove('is-highlighted');
+          }
+        }
+
+        var frag = document.createDocumentFragment();
+        for (var i = 0; i < EXERCISES.length; i++) {
+          var ex = EXERCISES[i];
+          var isChecked = Boolean(state.checkedExercises[ex.id]);
+
+          var card = document.createElement('label');
+          card.className = 'exercise-card' + (isChecked ? ' is-checked' : '');
+          card.setAttribute('for', 'ex_' + ex.id);
+
+          var checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.id = 'ex_' + ex.id;
+          checkbox.className = 'exercise-check';
+          checkbox.checked = isChecked;
+
+          var content = document.createElement('div');
+          content.className = 'exercise-content';
+
+          var head = document.createElement('div');
+          head.className = 'exercise-head';
+
+          var titleSpan = document.createElement('span');
+          titleSpan.className = 'exercise-title';
+          titleSpan.textContent = ex.name;
+
+          var targetSpan = document.createElement('span');
+          targetSpan.className = 'exercise-target';
+          targetSpan.textContent = ex.reps;
+
+          var noteP = document.createElement('p');
+          noteP.className = 'exercise-note';
+          noteP.textContent = ex.note;
+
+          head.appendChild(titleSpan);
+          head.appendChild(targetSpan);
+          content.appendChild(head);
+          content.appendChild(noteP);
+
+          card.appendChild(checkbox);
+          card.appendChild(content);
+
+          (function (exerciseId) {
+            checkbox.addEventListener('change', function () {
+              if (checkbox.checked) {
+                state.checkedExercises[exerciseId] = true;
+              } else {
+                delete state.checkedExercises[exerciseId];
+              }
+              saveState();
+              renderChecklist();
+            });
+          })(ex.id);
+
+          frag.appendChild(card);
+        }
+
+        grid.innerHTML = '';
+        grid.appendChild(frag);
+      }
+
+      function renderHistory() {
+        var list = document.getElementById('historyList');
+        if (!list) return;
+
+        if (!state.entries.length) {
+          list.innerHTML = '<p class="history-empty">Ei vielä kirjattuja treenejä tai kävelyjä.</p>';
+          return;
+        }
+
+        var frag = document.createDocumentFragment();
+        var maxShow = Math.min(state.entries.length, 25);
+
+        for (var i = 0; i < maxShow; i++) {
+          var item = state.entries[i];
+          var row = document.createElement('div');
+          row.className = 'history-row';
+
+          var info = document.createElement('div');
+          info.className = 'history-info';
+
+          var iconSpan = document.createElement('span');
+          iconSpan.textContent = item.workout && item.walkKm > 0 ? '⚡' : (item.walkKm > 0 ? '🚶' : '🏋️');
+
+          var textWrap = document.createElement('div');
+          var labelDiv = document.createElement('div');
+          labelDiv.className = 'history-label';
+          labelDiv.textContent = item.type;
+
+          var metaDiv = document.createElement('div');
+          metaDiv.className = 'history-meta';
+          metaDiv.textContent = item.date + (item.walkKm > 0 ? ' · ' + item.walkKm + ' km' : '');
+
+          textWrap.appendChild(labelDiv);
+          textWrap.appendChild(metaDiv);
+          info.appendChild(iconSpan);
+          info.appendChild(textWrap);
+
+          var delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'history-remove';
+          delBtn.textContent = 'Poista';
+
+          (function (entryId) {
+            delBtn.addEventListener('click', function () {
+              removeEntry(entryId);
+            });
+          })(item.id);
+
+          row.appendChild(info);
+          row.appendChild(delBtn);
+          frag.appendChild(row);
+        }
+
+        list.innerHTML = '';
+        list.appendChild(frag);
+      }
+
+      function renderAll() {
+        var stats = computeStats();
+        renderMood(stats);
+        renderGoal(stats);
+        renderStats(stats);
+        renderWeek();
+        renderChecklist();
+        renderHistory();
+      }
+
+      // ========================================================================
+      // Event Listeners (All Null-Safe)
+      // ========================================================================
+      function bindEvents() {
+        var testPantsBtn = document.getElementById('testPantsBtn');
+        var pantsTestBox = document.getElementById('pantsTestBox');
+        var closePantsBoxBtn = document.getElementById('closePantsBoxBtn');
+        var closerBtn = document.getElementById('closerToGoalBtn');
+        var fartherBtn = document.getElementById('fartherFromGoalBtn');
+        var pantsFeedback = document.getElementById('pantsFeedback');
+
+        if (testPantsBtn && pantsTestBox) {
+          testPantsBtn.addEventListener('click', function () {
+            pantsTestBox.classList.toggle('is-open');
+          });
+        }
+
+        if (closePantsBoxBtn && pantsTestBox) {
+          closePantsBoxBtn.addEventListener('click', function () {
+            pantsTestBox.classList.remove('is-open');
+          });
+        }
+
+        if (closerBtn && pantsFeedback) {
+          closerBtn.addEventListener('click', function () {
+            var idx = Math.floor(Math.random() * CLOSER_RESPONSES.length);
+            if (CLOSER_RESPONSES.length > 1 && idx === closerIdx) {
+              idx = (idx + 1) % CLOSER_RESPONSES.length;
+            }
+            closerIdx = idx;
+            pantsFeedback.textContent = 'Lähempänä tavoitetta: ' + CLOSER_RESPONSES[idx];
+            pantsFeedback.classList.add('is-visible');
+          });
+        }
+
+        if (fartherBtn && pantsFeedback) {
+          fartherBtn.addEventListener('click', function () {
+            var idx = Math.floor(Math.random() * FARTHER_RESPONSES.length);
+            if (FARTHER_RESPONSES.length > 1 && idx === fartherIdx) {
+              idx = (idx + 1) % FARTHER_RESPONSES.length;
+            }
+            fartherIdx = idx;
+            pantsFeedback.textContent = 'Karattu tavoitteesta: ' + FARTHER_RESPONSES[idx];
+            pantsFeedback.classList.add('is-visible');
+          });
+        }
+
+        var testMoodBtn = document.getElementById('testMoodBtn');
+        var exitSimBtn = document.getElementById('exitSimBtn');
+        var simSequence = [0, 2, 5, 9];
+
+        if (testMoodBtn) {
+          testMoodBtn.addEventListener('click', function () {
+            if (typeof simDays !== 'number') {
+              simDays = 0;
+            } else {
+              var curPos = simSequence.indexOf(simDays);
+              simDays = simSequence[(curPos + 1) % simSequence.length];
+            }
+            renderMood(computeStats());
+          });
+        }
+
+        if (exitSimBtn) {
+          exitSimBtn.addEventListener('click', function () {
+            simDays = null;
+            renderMood(computeStats());
+            showToast('Palattu todelliseen tilaan.');
+          });
+        }
+
+        var targetInput = document.getElementById('monthlyTargetInput');
+        if (targetInput) {
+          targetInput.addEventListener('change', function () {
+            var val = parseInt(targetInput.value, 10);
+            if (isNaN(val) || val < 1) val = 1;
+            if (val > 62) val = 62;
+            state.monthlyTarget = val;
+            targetInput.value = String(val);
+            saveState();
+            renderGoal(computeStats());
+            showToast('Kuukausitavoite: ' + val + ' merkintää');
+          });
+        }
+
+        var quickWorkoutBtn = document.getElementById('quickWorkoutBtn');
+        var quickWalkBtn = document.getElementById('quickWalkBtn');
+        var quickBothBtn = document.getElementById('quickBothBtn');
+
+        if (quickWorkoutBtn) {
+          quickWorkoutBtn.addEventListener('click', function () {
+            addEntry('workout', selectedDate);
+          });
+        }
+        if (quickWalkBtn) {
+          quickWalkBtn.addEventListener('click', function () {
+            addEntry('walk', selectedDate);
+          });
+        }
+        if (quickBothBtn) {
+          quickBothBtn.addEventListener('click', function () {
+            addEntry('both', selectedDate);
+          });
+        }
+
+        var resetChecksBtn = document.getElementById('resetChecksBtn');
+        if (resetChecksBtn) {
+          resetChecksBtn.addEventListener('click', function () {
+            state.checkedExercises = {};
+            saveState();
+            renderChecklist();
+            showToast('Ruksit nollattu.');
+          });
+        }
+
+        var completeChecklistWorkoutBtn = document.getElementById('completeChecklistWorkoutBtn');
+        if (completeChecklistWorkoutBtn) {
+          completeChecklistWorkoutBtn.addEventListener('click', function () {
+            addEntry('workout', selectedDate);
+            state.checkedExercises = {};
+            saveState();
+            renderChecklist();
+          });
+        }
+
+        var openResetModalBtn = document.getElementById('openResetModalBtn');
+        var cancelResetBtn = document.getElementById('cancelResetBtn');
+        var confirmResetBtn = document.getElementById('confirmResetBtn');
+        var resetModal = document.getElementById('resetModal');
+
+        if (openResetModalBtn && resetModal) {
+          openResetModalBtn.addEventListener('click', function () {
+            resetModal.classList.add('is-open');
+          });
+        }
+
+        if (cancelResetBtn && resetModal) {
+          cancelResetBtn.addEventListener('click', function () {
+            resetModal.classList.remove('is-open');
+          });
+        }
+
+        if (resetModal) {
+          resetModal.addEventListener('click', function (ev) {
+            if (ev.target === resetModal) {
+              resetModal.classList.remove('is-open');
+            }
+          });
+        }
+
+        if (confirmResetBtn && resetModal) {
+          confirmResetBtn.addEventListener('click', function () {
+            state = getDefaultState();
+            simDays = null;
+            selectedDate = getTodayStr();
+            saveState();
+            resetModal.classList.remove('is-open');
+            renderAll();
+            showToast('Kaikki tiedot nollattu.');
+          });
+        }
+      }
+
+      bindEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

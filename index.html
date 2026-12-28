@@ -1100,6 +1100,9 @@
     .card .fold{margin:12px 0 0}
     .card .fold .card{margin:0;padding:12px;border:0}
     #testPantsBtn{font-size:16px;min-height:48px}
+  .tip-row{display:flex;gap:10px;align-items:stretch;margin-bottom:18px}
+    .tip-row>.card{flex:1;min-width:0;margin:0}
+    #testPantsBtn.pants-bar{flex:0 0 84px;flex-direction:column;border-radius:var(--radius-lg);padding:10px 6px;font-size:13px;text-align:center}
   </style>
 </head>
 <body>
@@ -1111,13 +1114,29 @@
         <p class="app-subtitle">Vanhat lumilautahousut pysyvät jalassa ja uudet kaupassa.</p>
       </div>
       <div class="top-actions">
-        <button id="testPantsBtn" type="button" class="btn btn-pants">
-          <span>👖</span>
-          <span>Testaa housuja</span>
-        </button>
+        
       </div>
     </header>
 
+    
+
+    <div id="simBanner" class="sim-banner" role="status" aria-live="polite">
+      <span id="simBannerText">Simulointi käynnissä.</span>
+      <button id="exitSimBtn" type="button" class="btn btn-ghost">Palaa todelliseen tilaan</button>
+    </div>
+
+    
+    <div class="tip-row">
+<section class="card" aria-live="polite">
+      <p class="section-subtitle">Päivän ehdotus</p>
+      <h2 id="tipTitle" class="section-title"></h2>
+      <p id="tipText" class="section-subtitle"></p>
+    </section>
+<button id="testPantsBtn" type="button" class="btn btn-pants pants-bar">
+          <span>👖</span>
+          <span>Testaa housuja</span>
+        </button>
+    </div>
     <section id="pantsTestBox" class="pants-box" aria-label="Housutesti">
       <div class="pants-box-top">
         <div>
@@ -1140,30 +1159,34 @@
       </div>
       <div class="row"><label for="waistInput">Vyötärö (cm, vapaaehtoinen)</label><input id="waistInput" class="goal-input" type="number" min="40" max="200" step="0.5"></div>
       <div id="pantsLog" class="history-items" style="margin-top:10px"></div>
+      <button type="button" id="fitBtn" class="btn btn-closer" style="width:100%;margin-top:10px">🎉 Housut mahtuu!</button>
       <div id="pantsFeedback" class="pants-response" role="status" aria-live="polite"></div>
     </section>
-
-    <div id="simBanner" class="sim-banner" role="status" aria-live="polite">
-      <span id="simBannerText">Simulointi käynnissä.</span>
-      <button id="exitSimBtn" type="button" class="btn btn-ghost">Palaa todelliseen tilaan</button>
-    </div>
-
-
-
-
-
-
-
-
-
-  </div>
-
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-  <div id="resetModal" class="modal-backdrop" role="dialog" aria    <section class="card" aria-live="polite">
-      <p class="section-subtitle">Päivän ehdotus</p>
-      <h2 id="tipTitle" class="section-title"></h2>
-      <p id="tipText" class="section-subtitle"></p>
+    <section id="moodCard" class="card mood-card" data-state="neutral">
+      <div class="mood-layout">
+        <div class="mood-main">
+          <div id="moodIcon" class="mood-icon" aria-hidden="true">😐</div>
+          <div>
+            <div class="mood-meta">
+              <span class="mood-kicker">Ärrinmurrin-mittari</span>
+              <span id="moodBadge" class="mood-pill">Neutraali · Ei merkintöjä</span>
+            </div>
+            <h2 id="moodTitle" class="mood-title">Odottava tila</h2>
+            <p id="moodText" class="mood-text">
+              Merkintöjä ei ole vielä kirjattu. Aloitetaan rauhallisesti ilman turhaa ininää.
+            </p>
+          </div>
+        </div>
+        <div class="meter-panel">
+          <div class="meter-labels">
+            <span>Ärrinmurrin</span>
+            <span id="moodPercent">0 %</span>
+          </div>
+          <div class="meter-track">
+            <div id="moodBarFill" class="meter-fill"></div>
+          </div>
+        </div>
+      </div>
     </section>
     <section class="card">
       <div class="section-header">
@@ -1207,32 +1230,7 @@
     </section>
 </details>
 </section>
-    <section id="moodCard" class="card mood-card" data-state="neutral">
-      <div class="mood-layout">
-        <div class="mood-main">
-          <div id="moodIcon" class="mood-icon" aria-hidden="true">😐</div>
-          <div>
-            <div class="mood-meta">
-              <span class="mood-kicker">Ärrinmurrin-mittari</span>
-              <span id="moodBadge" class="mood-pill">Neutraali · Ei merkintöjä</span>
-            </div>
-            <h2 id="moodTitle" class="mood-title">Odottava tila</h2>
-            <p id="moodText" class="mood-text">
-              Merkintöjä ei ole vielä kirjattu. Aloitetaan rauhallisesti ilman turhaa ininää.
-            </p>
-          </div>
-        </div>
-        <div class="meter-panel">
-          <div class="meter-labels">
-            <span>Ärrinmurrin</span>
-            <span id="moodPercent">0 %</span>
-          </div>
-          <div class="meter-track">
-            <div id="moodBarFill" class="meter-fill"></div>
-          </div>
-        </div>
-      </div>
-    </section>
+    
 <details class="fold"><summary>Kotitreeni</summary>
     <section class="card">
       <div class="section-header">
@@ -1346,6 +1344,22 @@
         </button></div>
 </section>
 </details>
+
+
+  <div id="resetModal" class="modal-backdrop" role="dialog" aria
+
+
+
+
+
+
+
+
+
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
 -modal="true" aria-labelledby="resetModalTitle">
     <div class="modal-card">
       <h2 id="resetModalTitle" class="modal-title">Nollataanko kaikki tiedot?</h2>
@@ -2406,5 +2420,42 @@
       renderAll();
     })();
   </script>
+<script>
+(function () {
+  var btn = document.getElementById('fitBtn'), armed = 0;
+  btn.addEventListener('click', function () {
+    if (Date.now() - armed > 5000) {
+      armed = Date.now();
+      btn.textContent = 'Ihan oikeasti? Paina uudelleen';
+      setTimeout(function () { btn.textContent = '🎉 Housut mahtuu!'; }, 5000);
+      return;
+    }
+    var n = 0, km = 0;
+    try {
+      JSON.parse(localStorage.getItem('housuprojekti_v3')).entries.forEach(function (e) { n++; km += Number(e.walkKm) || 0; });
+    } catch (e) {}
+    var o = document.createElement('div');
+    o.setAttribute('role', 'dialog');
+    o.style.cssText = 'position:fixed;inset:0;z-index:99;background:linear-gradient(#0c4a6e,#0b1120);display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden;text-align:center';
+    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (var i = 0; i < 40 && !still; i++) {
+      var f = document.createElement('span');
+      f.textContent = ['❄️', '❄️', '🏂', '👖', '🏔️'][i % 5];
+      f.style.cssText = 'position:absolute;top:-40px;font-size:' + (14 + Math.random() * 20) + 'px;left:' + Math.random() * 100 + '%';
+      o.appendChild(f);
+      if (f.animate) f.animate([{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(110vh) rotate(360deg)' }], { duration: 4000 + Math.random() * 5000, delay: Math.random() * 4000, iterations: Infinity });
+    }
+    var c = document.createElement('div');
+    c.className = 'card';
+    c.style.cssText = 'position:relative;max-width:360px;border:2px solid #fbbf24;margin:0';
+    c.innerHTML = '<div style="font-size:56px">🏆</div><h2 style="margin:4px 0">Virallinen Housumestari</h2><p>Nappi kiinni, hengitys kulkee. Uudet housut jäivät kauppaan.</p><p id="fitStats"></p><p><strong>Palkintokuponki:</strong> yksi täysi laskupäivä hyvässä mäessä, kaakao tai muu lempijuoma päälle. Ilman huonoa omaatuntoa.</p><button type="button" class="btn btn-closer">Lunastan palkinnon</button>';
+    c.querySelector('#fitStats').textContent = 'Saldo: ' + n + ' kirjausta ja ' + km + ' km kävelyä. Sinä teit sen.';
+    c.querySelector('button').onclick = function () { o.remove(); };
+    o.appendChild(c);
+    document.body.appendChild(o);
+    armed = 0;
+  });
+})();
+</script>
 </body>
 </html>

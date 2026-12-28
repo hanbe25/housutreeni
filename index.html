@@ -1145,6 +1145,12 @@
       <button id="exitSimBtn" type="button" class="btn btn-ghost">Palaa todelliseen tilaan</button>
     </div>
 
+    <section class="card" aria-live="polite">
+      <p class="section-subtitle">Päivän ehdotus</p>
+      <h2 id="tipTitle" class="section-title"></h2>
+      <p id="tipText" class="section-subtitle"></p>
+    </section>
+
     <section id="moodCard" class="card mood-card" data-state="neutral">
       <div class="mood-layout">
         <div class="mood-main">
@@ -2055,7 +2061,51 @@
         }
       }
 
+      function getSuggestion() {
+        var today = getTodayStr();
+        function dayAgo(n) {
+          var d = parseDateStr(today);
+          d.setDate(d.getDate() - n);
+          return formatDateStr(d);
+        }
+        function on(date, key) {
+          return state.entries.some(function (e) {
+            return e.date === date && (!key || (key === 'walk' ? e.walkKm > 0 : e.workout));
+          });
+        }
+        var workouts = 0, walks = 0, active = 0;
+        getWeekRangeStrings(0).forEach(function (day) {
+          if (on(day.dateStr, 'workout')) workouts++;
+          if (on(day.dateStr, 'walk')) walks++;
+          if (on(day.dateStr)) active++;
+        });
+        var status = 'Tällä viikolla: ' + workouts + ' kotitreeniä, ' + walks + ' kävelyä.';
+        function tip(title, why) { return { title: title, text: why + ' ' + status }; }
+        var last = getLatestEntryDate();
+
+        if (on(today)) return tip('Tälle päivälle riittää', 'Liikunta on jo kirjattu, nyt saa palautua.');
+        if (on(dayAgo(1)) && on(dayAgo(2)) && on(dayAgo(3))) return tip('Vapaapäivä', 'Takana on kolme aktiivista päivää putkeen. Lepo on osa treeniä.');
+        if (active >= 5) return tip('Vapaapäivä', 'Viikossa on jo viisi aktiivista päivää, joten pidä vähintään kaksi lepopäivää.');
+        if (!last || diffDays(today, last) >= 5) return tip('6 km kävely', 'Aloita kevyesti tauon jälkeen.');
+        var needWorkout = workouts < 2;
+        var needWalk = walks < 3;
+        var daysLeft = 7 - ((parseDateStr(today).getDay() + 6) % 7);
+        var rested = !on(dayAgo(1), 'workout');
+        if (needWorkout && needWalk && rested && daysLeft <= 2) return tip('Molemmat', 'Viikko on lopussa ja kumpaakin puuttuu. Kevyempikin kierros riittää.');
+        if (needWorkout && rested) return tip('Kotitreeni', 'Lihakset ovat saaneet levätä, ja viikon treeneistä puuttuu vielä.');
+        if (needWalk) return tip('6 km kävely', 'Kävely sopii hyvin myös kotitreenin jälkeiseen päivään.');
+        if (workouts < 3 && rested) return tip('Vapaapäivä tai kevyt kotitreeni', 'Viikon perustavoite on kasassa, joten kolmas treeni on bonus.');
+        return tip('Vapaapäivä', 'Viikon perustavoite on kasassa.');
+      }
+
+      function renderTip() {
+        var tip = getSuggestion();
+        document.getElementById('tipTitle').textContent = tip.title;
+        document.getElementById('tipText').textContent = tip.text;
+      }
+
       function renderAll() {
+        renderTip();
         var stats = computeStats();
         renderMood(stats);
         renderGoal(stats);

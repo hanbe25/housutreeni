@@ -1087,6 +1087,12 @@
         transform: translateY(0);
       }
     }
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+    .row .goal-input{width:88px}
+    .exercise-card{flex-direction:column;gap:0;cursor:default}
+    .exercise-pick{display:flex;gap:12px;width:100%;cursor:pointer}
+    :focus-visible{outline:2px solid #6ee7b7;outline-offset:2px}
+    @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
   </style>
 </head>
 <body>
@@ -1112,7 +1118,7 @@
     <section id="pantsTestBox" class="pants-box" aria-label="Housutesti">
       <div class="pants-box-top">
         <div>
-          <p class="pants-tag">Housutesti · Ilman kirjanpitoa</p>
+          <p class="pants-tag">Housutesti</p>
           <p class="pants-prompt">Kumpi suunta tällä kertaa?</p>
         </div>
         <button id="closePantsBoxBtn" type="button" class="pants-close" aria-label="Sulje housutesti">
@@ -1129,6 +1135,8 @@
           <span>Karattu tavoitteesta</span>
         </button>
       </div>
+      <div class="row"><label for="waistInput">Vyötärö (cm, vapaaehtoinen)</label><input id="waistInput" class="goal-input" type="number" min="40" max="200" step="0.5"></div>
+      <div id="pantsLog" class="history-items" style="margin-top:10px"></div>
       <div id="pantsFeedback" class="pants-response" role="status" aria-live="polite"></div>
     </section>
 
@@ -1178,7 +1186,7 @@
       <div class="goal-header-row">
         <div class="goal-count-wrap">
           <span id="goalDoneCount" class="goal-count">0</span>
-          <span id="goalTargetLabel" class="goal-of">/ 12 merkintää</span>
+          <span id="goalTargetLabel" class="goal-of">/ 12 suoritusta</span>
         </div>
         <span id="goalPctText" class="goal-pct">0 %</span>
       </div>
@@ -1200,9 +1208,9 @@
         <p class="stat-sub">6 km / kävely</p>
       </div>
       <div class="stat-card">
-        <p class="stat-label">Putki</p>
-        <p id="streakVal" class="stat-val amber">0 pv</p>
-        <p class="stat-sub">aktiivisia päiviä</p>
+        <p class="stat-label">Viikkoputki</p>
+        <p id="streakVal" class="stat-val amber">0 vk</p>
+        <p class="stat-sub">tavoiteviikkoja</p>
       </div>
     </section>
 
@@ -1242,10 +1250,11 @@
     <section class="card">
       <div class="section-header">
         <div>
-          <h2 class="section-title">Viikkonäkymä (ma–su)</h2>
+          <h2 class="section-title">Viikkonäkymä (ma–su)</h2><div class="row"><label for="weeklyTarget">Viikkotavoite</label><input id="weeklyTarget" class="goal-input" type="number" min="1" max="14"></div>
           <p class="section-subtitle">Klikkaa päivää vaihtaaksesi kirjauspäivää</p>
         </div>
       </div>
+      <div class="row" style="margin:0 0 10px"><button type="button" id="prevWeek" class="btn btn-ghost">Edellinen</button><button type="button" id="nextWeek" class="btn btn-ghost">Seuraava</button><button type="button" id="thisWeek" class="btn btn-ghost">Tämä viikko</button></div>
       <div id="weekStrip" class="week-strip"></div>
       <div class="week-legend">
         <span class="legend-entry">
@@ -1294,6 +1303,8 @@
       <div id="historyList" class="history-items"></div>
       <div class="history-footer">
         <span class="section-subtitle">Tallennus: selaimen localStorage</span>
+        <button type="button" id="exportBtn" class="btn btn-ghost">Vie varmuuskopio</button>
+        <label class="btn btn-ghost">Tuo varmuuskopio<input id="importFile" type="file" accept=".json,application/json" hidden></label>
         <button id="openResetModalBtn" type="button" class="btn btn-danger">Nollaa tiedot</button>
       </div>
     </section>
@@ -1430,6 +1441,8 @@
       var simDays = null;
       var selectedDate = getTodayStr();
       var closerIdx = -1;
+      var weekOffset = 0;
+      var historyLimit = 25;
       var fartherIdx = -1;
       var toastTimer = null;
 
@@ -1477,18 +1490,28 @@
         return {
           monthlyTarget: 12,
           entries: [],
-          checkedExercises: {}
+          checkedExercises: {},
+          weeklyTarget: 3,
+          lifts: {},
+          pants: []
         };
       }
 
       function loadState() {
         var fallback = getDefaultState();
+        var raw = null;
         try {
-          if (!window.localStorage) return fallback;
-          var raw = window.localStorage.getItem(STORAGE_KEY);
-          if (!raw) return fallback;
-          var parsed = JSON.parse(raw);
-          if (!parsed || typeof parsed !== 'object') return fallback;
+          raw = window.localStorage.getItem(STORAGE_KEY);
+          return raw ? sanitize(JSON.parse(raw)) : fallback;
+        } catch (e) {
+          if (raw) try { window.localStorage.setItem(STORAGE_KEY + '_backup', raw); } catch (_) {}
+          return fallback;
+        }
+      }
+
+      function sanitize(parsed) {
+          var fallback = getDefaultState();
+          if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.entries)) throw new Error('bad data');
 
           var target = parseInt(parsed.monthlyTarget, 10);
           if (isNaN(target) || target < 1) target = 12;
@@ -1505,7 +1528,8 @@
                   type: String(item.type),
                   workout: Boolean(item.workout),
                   walkKm: Number(item.walkKm) || 0,
-                  createdAt: Number(item.createdAt) || Date.now()
+                  createdAt: Number(item.createdAt) || Date.now(),
+                  lifts: item.lifts || null
                 });
               }
             }
@@ -1524,11 +1548,11 @@
           return {
             monthlyTarget: target,
             entries: cleanEntries,
-            checkedExercises: cleanChecks
+            checkedExercises: cleanChecks,
+            weeklyTarget: Math.min(14, Math.max(1, parseInt(parsed.weeklyTarget, 10) || 3)),
+            lifts: parsed.lifts && typeof parsed.lifts === 'object' ? parsed.lifts : {},
+            pants: Array.isArray(parsed.pants) ? parsed.pants.filter(function (p) { return p && p.date; }) : []
           };
-        } catch (e) {
-          return fallback;
-        }
       }
 
       function saveState() {
@@ -1542,6 +1566,7 @@
         var el = document.getElementById('toast');
         if (!el) return;
         el.textContent = msg;
+        el.style.pointerEvents = '';
         el.classList.add('is-visible');
         if (toastTimer) {
           window.clearTimeout(toastTimer);
@@ -1553,6 +1578,10 @@
 
       function addEntry(mode, dateStr) {
         var targetDate = dateStr || selectedDate || getTodayStr();
+        if (targetDate > getTodayStr()) {
+          showToast('Tulevaa päivää ei voi kirjata.');
+          return false;
+        }
         var workout = mode === 'workout' || mode === 'both';
         var walk = mode === 'walk' || mode === 'both';
         var label = mode === 'both'
@@ -1565,23 +1594,40 @@
           type: label,
           workout: workout,
           walkKm: walk ? 6 : 0,
-          createdAt: Date.now()
+          createdAt: Date.now(),
+          lifts: workout ? JSON.parse(JSON.stringify(state.lifts)) : null
         });
 
         simDays = null;
         saveState();
         renderAll();
         showToast('Kirjattu: ' + label + ' (' + formatDisplayDate(targetDate) + ')');
+        return true;
       }
 
       function removeEntry(id) {
-        if (!id) return;
-        state.entries = state.entries.filter(function (entry) {
-          return entry.id !== id;
-        });
+        var i = state.entries.findIndex(function (e) { return e.id === id; });
+        if (i < 0) return;
+        var removed = state.entries.splice(i, 1)[0];
         saveState();
         renderAll();
         showToast('Merkintä poistettu.');
+        var el = document.getElementById('toast');
+        var undo = document.createElement('button');
+        undo.type = 'button';
+        undo.className = 'btn btn-ghost';
+        undo.textContent = 'Kumoa';
+        undo.style.marginLeft = '10px';
+        undo.onclick = function () {
+          state.entries.splice(i, 0, removed);
+          saveState();
+          renderAll();
+          showToast('Merkintä palautettu.');
+        };
+        el.appendChild(undo);
+        el.style.pointerEvents = 'auto';
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () { el.classList.remove('is-visible'); el.style.pointerEvents = ''; }, 6000);
       }
 
       function getLatestEntryDate() {
@@ -1609,17 +1655,17 @@
 
         var latestDate = getLatestEntryDate();
         var daysAgo = diffDays(getTodayStr(), latestDate);
-        if (daysAgo <= 1) return MOOD_LEVELS[1];
+        if (daysAgo <= 1 || computeStats().weekCount >= state.weeklyTarget) return MOOD_LEVELS[1];
         if (daysAgo <= 3) return MOOD_LEVELS[2];
         if (daysAgo <= 6) return MOOD_LEVELS[3];
         return MOOD_LEVELS[4];
       }
 
-      function getWeekRangeStrings() {
+      function getWeekRangeStrings(offset) {
         var now = new Date();
         var day = now.getDay();
         var diffToMon = day === 0 ? -6 : 1 - day;
-        var monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon);
+        var monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon + 7 * (offset || 0));
         var labels = ['Ma', 'Ti', 'Ke', 'To', 'Pe', 'La', 'Su'];
         var list = [];
 
@@ -1632,6 +1678,10 @@
           });
         }
         return list;
+      }
+
+      function units(e) {
+        return (e.workout ? 1 : 0) + (e.walkKm > 0 ? 1 : 0);
       }
 
       function computeStats() {
@@ -1651,10 +1701,10 @@
         for (var i = 0; i < state.entries.length; i++) {
           var e = state.entries[i];
           if (e.date && e.date.indexOf(currentMonthPrefix) === 0) {
-            monthCount += 1;
+            monthCount += units(e);
           }
           if (weekMap[e.date]) {
-            weekCount += 1;
+            weekCount += units(e);
           }
           totalKm += Number(e.walkKm) || 0;
           if (e.date) {
@@ -1662,26 +1712,20 @@
           }
         }
 
+        var perWeek = {};
+        state.entries.forEach(function (e) {
+          var d = parseDateStr(e.date);
+          d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+          var k = formatDateStr(d);
+          perWeek[k] = (perWeek[k] || 0) + units(e);
+        });
         var streak = 0;
-        var todayStr = getTodayStr();
-        var cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        if (!activeDateMap[todayStr]) {
-          var yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-          if (activeDateMap[formatDateStr(yesterday)]) {
-            cursor = yesterday;
-          } else {
-            cursor = null;
-          }
-        }
-
-        while (cursor) {
-          var key = formatDateStr(cursor);
-          if (activeDateMap[key]) {
-            streak += 1;
-            cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() - 1);
-          } else {
-            break;
-          }
+        var mon = parseDateStr(weekDays[0].dateStr);
+        if ((perWeek[formatDateStr(mon)] || 0) >= state.weeklyTarget) streak = 1;
+        for (;;) {
+          mon.setDate(mon.getDate() - 7);
+          if ((perWeek[formatDateStr(mon)] || 0) < state.weeklyTarget) break;
+          streak += 1;
         }
 
         return {
@@ -1756,7 +1800,7 @@
           targetInput.value = String(target);
         }
         if (doneCountEl) doneCountEl.textContent = String(done);
-        if (targetLabelEl) targetLabelEl.textContent = '/ ' + target + ' merkintää';
+        if (targetLabelEl) targetLabelEl.textContent = '/ ' + target + ' suoritusta';
         if (pctTextEl) pctTextEl.textContent = pct + ' %';
         if (barFillEl) barFillEl.style.width = pct + '%';
 
@@ -1781,7 +1825,7 @@
 
         if (weekVal) weekVal.textContent = String(stats.weekCount);
         if (kmVal) kmVal.textContent = stats.totalKm + ' km';
-        if (streakVal) streakVal.textContent = stats.streak + ' pv';
+        if (streakVal) streakVal.textContent = stats.streak + ' vk';
         if (dateBadge) dateBadge.textContent = formatDisplayDate(selectedDate);
       }
 
@@ -1789,7 +1833,7 @@
         var strip = document.getElementById('weekStrip');
         if (!strip) return;
 
-        var weekDays = getWeekRangeStrings();
+        var weekDays = getWeekRangeStrings(weekOffset);
         var todayStr = getTodayStr();
         var frag = document.createDocumentFragment();
 
@@ -1906,89 +1950,56 @@
           }
         }
 
-        var frag = document.createDocumentFragment();
-        for (var i = 0; i < EXERCISES.length; i++) {
-          var ex = EXERCISES[i];
-          var isChecked = Boolean(state.checkedExercises[ex.id]);
-
-          var card = document.createElement('div');
-          card.className = 'exercise-card' + (isChecked ? ' is-checked' : '');
-          card.setAttribute('role', 'checkbox');
-          card.setAttribute('tabindex', '0');
-          card.setAttribute('aria-checked', String(isChecked));
-
-          var checkbox = document.createElement('input');
-          checkbox.type = 'checkbox';
-          checkbox.id = 'ex_' + ex.id;
-          checkbox.className = 'exercise-check';
-          checkbox.checked = isChecked;
-
-          var content = document.createElement('div');
-          content.className = 'exercise-content';
-
-          var head = document.createElement('div');
-          head.className = 'exercise-head';
-
-          var titleSpan = document.createElement('span');
-          titleSpan.className = 'exercise-title';
-          titleSpan.textContent = ex.name;
-
-          var targetSpan = document.createElement('span');
-          targetSpan.className = 'exercise-target';
-          targetSpan.textContent = ex.reps;
-
-          var noteP = document.createElement('p');
-          noteP.className = 'exercise-note';
-          noteP.textContent = ex.note;
-
-          head.appendChild(titleSpan);
-          head.appendChild(targetSpan);
-          content.appendChild(head);
-          content.appendChild(noteP);
-
-          card.appendChild(checkbox);
-          card.appendChild(content);
-
-          (function (exerciseId, boxEl) {
-            function toggleExercise() {
-              var nextVal = !Boolean(state.checkedExercises[exerciseId]);
-              if (nextVal) {
-                state.checkedExercises[exerciseId] = true;
-              } else {
-                delete state.checkedExercises[exerciseId];
-              }
-              boxEl.checked = nextVal;
-              saveState();
-              renderChecklist();
-            }
-
-            boxEl.addEventListener('click', function (ev) {
-              ev.stopPropagation();
-              state.checkedExercises[exerciseId] = boxEl.checked;
-              if (!boxEl.checked) {
-                delete state.checkedExercises[exerciseId];
-              }
-              saveState();
-              renderChecklist();
-            });
-
-            card.addEventListener('click', function () {
-              toggleExercise();
-            });
-
-            card.addEventListener('keydown', function (ev) {
-              if (ev.key === 'Enter' || ev.key === ' ') {
-                ev.preventDefault();
-                toggleExercise();
-              }
-            });
-          })(ex.id, checkbox);
-
-          frag.appendChild(card);
+        if (grid.children.length) {
+          Array.prototype.forEach.call(grid.children, function (card, n) {
+            var on = Boolean(state.checkedExercises[EXERCISES[n].id]);
+            card.classList.toggle('is-checked', on);
+            card.querySelector('.exercise-check').checked = on;
+          });
+          return;
         }
-
-        grid.innerHTML = '';
-        grid.appendChild(frag);
+        EXERCISES.forEach(function (ex) {
+          var on = Boolean(state.checkedExercises[ex.id]);
+          var card = document.createElement('div');
+          card.className = 'exercise-card' + (on ? ' is-checked' : '');
+          card.innerHTML = '<label class="exercise-pick"><input type="checkbox" class="exercise-check"><span class="exercise-content"><span class="exercise-head"><span class="exercise-title"></span><span class="exercise-target"></span></span><span class="exercise-note" style="display:block"></span></span></label><div class="row"></div>';
+          card.querySelector('.exercise-title').textContent = ex.name;
+          card.querySelector('.exercise-target').textContent = ex.reps;
+          card.querySelector('.exercise-note').textContent = ex.note;
+          var box = card.querySelector('.exercise-check');
+          box.checked = on;
+          box.addEventListener('change', function () {
+            if (box.checked) state.checkedExercises[ex.id] = true;
+            else delete state.checkedExercises[ex.id];
+            saveState();
+            renderChecklist();
+          });
+          [['kg', 'Paino kg'], ['reps', ex.id === 'core_combo' ? 'Sek / kierrot' : 'Toistot']].forEach(function (f) {
+            var input = document.createElement('input');
+            input.type = 'number';
+            input.min = '0';
+            input.step = f[0] === 'kg' ? '0.5' : '1';
+            input.className = 'goal-input';
+            input.placeholder = f[1];
+            input.setAttribute('aria-label', ex.name + ': ' + f[1]);
+            input.value = (state.lifts[ex.id] || {})[f[0]] || '';
+            input.addEventListener('change', function () {
+              state.lifts[ex.id] = state.lifts[ex.id] || {};
+              state.lifts[ex.id][f[0]] = input.value;
+              saveState();
+            });
+            card.lastChild.appendChild(input);
+          });
+          var prev = state.entries.filter(function (e) { return e.lifts && e.lifts[ex.id]; })
+            .sort(function (x, y) { return y.date.localeCompare(x.date); })[0];
+          if (prev) {
+            var hint = document.createElement('span');
+            hint.className = 'exercise-note';
+            hint.textContent = 'Viimeksi: ' + (prev.lifts[ex.id].kg || '–') + ' kg × ' + (prev.lifts[ex.id].reps || '–');
+            card.lastChild.appendChild(hint);
+          }
+          grid.appendChild(card);
+        });
       }
 
       function renderHistory() {
@@ -2001,10 +2012,13 @@
         }
 
         var frag = document.createDocumentFragment();
-        var maxShow = Math.min(state.entries.length, 25);
+        var sorted = state.entries.slice().sort(function (a, b) {
+          return b.date.localeCompare(a.date) || b.createdAt - a.createdAt;
+        });
+        var maxShow = Math.min(sorted.length, historyLimit);
 
         for (var i = 0; i < maxShow; i++) {
-          var item = state.entries[i];
+          var item = sorted[i];
           var row = document.createElement('div');
           row.className = 'history-row';
 
@@ -2046,6 +2060,14 @@
 
         list.innerHTML = '';
         list.appendChild(frag);
+        if (sorted.length > maxShow) {
+          var more = document.createElement('button');
+          more.type = 'button';
+          more.className = 'btn btn-ghost';
+          more.textContent = 'Näytä lisää';
+          more.onclick = function () { historyLimit += 25; renderHistory(); };
+          list.appendChild(more);
+        }
       }
 
       function renderAll() {
@@ -2056,6 +2078,86 @@
         renderWeek();
         renderChecklist();
         renderHistory();
+        renderPants();
+        document.getElementById('weeklyTarget').value = state.weeklyTarget;
+        document.getElementById('nextWeek').disabled = weekOffset >= 0;
+      }
+
+      function renderPants() {
+        var log = document.getElementById('pantsLog');
+        log.textContent = '';
+        state.pants.slice(0, 5).forEach(function (p, n) {
+          var row = document.createElement('div');
+          row.className = 'history-row';
+          var text = document.createElement('span');
+          text.textContent = p.date + ' · ' + (p.closer ? 'lähempänä' : 'kauempana') + (p.waist ? ' · ' + p.waist + ' cm' : '');
+          var del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'history-remove';
+          del.textContent = 'Poista';
+          del.onclick = function () { state.pants.splice(n, 1); saveState(); renderPants(); };
+          row.appendChild(text);
+          row.appendChild(del);
+          log.appendChild(row);
+        });
+      }
+
+      function savePants(closer) {
+        var input = document.getElementById('waistInput');
+        state.pants.unshift({ date: getTodayStr(), closer: closer, waist: parseFloat(input.value) || null });
+        input.value = '';
+        saveState();
+        renderPants();
+      }
+
+      function goWeek(offset) {
+        weekOffset = Math.min(0, offset);
+        var weekday = (parseDateStr(selectedDate).getDay() + 6) % 7;
+        var d = getWeekRangeStrings(weekOffset)[weekday].dateStr;
+        selectedDate = d > getTodayStr() ? getTodayStr() : d;
+        renderAll();
+      }
+
+      function bindExtras() {
+        document.getElementById('prevWeek').onclick = function () { goWeek(weekOffset - 1); };
+        document.getElementById('nextWeek').onclick = function () { goWeek(weekOffset + 1); };
+        document.getElementById('thisWeek').onclick = function () { selectedDate = getTodayStr(); goWeek(0); };
+        document.getElementById('weeklyTarget').onchange = function () {
+          state.weeklyTarget = Math.min(14, Math.max(1, parseInt(this.value, 10) || 3));
+          saveState();
+          renderAll();
+        };
+        document.getElementById('exportBtn').onclick = function () {
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+          a.download = 'housuprojekti-' + getTodayStr() + '.json';
+          a.click();
+          window.setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+        };
+        document.getElementById('importFile').onchange = function () {
+          var input = this;
+          if (!input.files[0]) return;
+          input.files[0].text().then(function (raw) {
+            var next = sanitize(JSON.parse(raw));
+            try { localStorage.setItem(STORAGE_KEY + '_backup', JSON.stringify(state)); } catch (_) {}
+            state = next;
+            saveState();
+            document.getElementById('exerciseGrid').textContent = '';
+            renderAll();
+            showToast('Varmuuskopio tuotu.');
+          }).catch(function () { showToast('Tiedostoa ei voitu lukea. Valitse viety JSON-tiedosto.'); })
+            .then(function () { input.value = ''; });
+        };
+        var lastToday = getTodayStr();
+        function checkDay() {
+          var today = getTodayStr();
+          if (today === lastToday) return;
+          if (selectedDate === lastToday) { selectedDate = today; weekOffset = 0; }
+          lastToday = today;
+          renderAll();
+        }
+        document.addEventListener('visibilitychange', checkDay);
+        window.setInterval(checkDay, 60000);
       }
 
       function bindEvents() {
@@ -2085,6 +2187,7 @@
               idx = (idx + 1) % CLOSER_RESPONSES.length;
             }
             closerIdx = idx;
+            savePants(true);
             pantsFeedback.textContent = 'Lähempänä tavoitetta: ' + CLOSER_RESPONSES[idx];
             pantsFeedback.classList.add('is-visible');
           });
@@ -2097,6 +2200,7 @@
               idx = (idx + 1) % FARTHER_RESPONSES.length;
             }
             fartherIdx = idx;
+            savePants(false);
             pantsFeedback.textContent = 'Karattu tavoitteesta: ' + FARTHER_RESPONSES[idx];
             pantsFeedback.classList.add('is-visible');
           });
@@ -2136,7 +2240,7 @@
             targetInput.value = String(val);
             saveState();
             renderGoal(computeStats());
-            showToast('Kuukausitavoite: ' + val + ' merkintää');
+            showToast('Kuukausitavoite: ' + val + ' suoritusta');
           });
         }
 
@@ -2173,8 +2277,9 @@
         var completeChecklistWorkoutBtn = document.getElementById('completeChecklistWorkoutBtn');
         if (completeChecklistWorkoutBtn) {
           completeChecklistWorkoutBtn.addEventListener('click', function () {
-            addEntry('workout', selectedDate);
+            if (!addEntry('workout', selectedDate)) return;
             state.checkedExercises = {};
+            document.getElementById('exerciseGrid').textContent = '';
             saveState();
             renderChecklist();
           });
@@ -2208,6 +2313,8 @@
         if (confirmResetBtn && resetModal) {
           confirmResetBtn.addEventListener('click', function () {
             state = getDefaultState();
+            weekOffset = 0;
+            document.getElementById('exerciseGrid').textContent = '';
             simDays = null;
             selectedDate = getTodayStr();
             saveState();
@@ -2219,6 +2326,7 @@
       }
 
       bindEvents();
+      bindExtras();
       renderAll();
     })();
   </script>

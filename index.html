@@ -1093,6 +1093,13 @@
     .exercise-pick{display:flex;gap:12px;width:100%;cursor:pointer}
     :focus-visible{outline:2px solid #6ee7b7;outline-offset:2px}
     @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  .fold{margin-bottom:12px}
+    .fold>summary{cursor:pointer;padding:14px 18px;font-weight:700;background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-md)}
+    .fold[open]>summary{margin-bottom:10px}
+    .fold .card{box-shadow:none}
+    .card .fold{margin:12px 0 0}
+    .card .fold .card{margin:0;padding:12px;border:0}
+    #testPantsBtn{font-size:16px;min-height:48px}
   </style>
 </head>
 <body>
@@ -1107,10 +1114,6 @@
         <button id="testPantsBtn" type="button" class="btn btn-pants">
           <span>👖</span>
           <span>Testaa housuja</span>
-        </button>
-        <button id="testMoodBtn" type="button" class="btn btn-ghost">
-          <span>😠</span>
-          <span>Testaa ärrinmurrin</span>
         </button>
       </div>
     </header>
@@ -1145,81 +1148,23 @@
       <button id="exitSimBtn" type="button" class="btn btn-ghost">Palaa todelliseen tilaan</button>
     </div>
 
-    <section class="card" aria-live="polite">
+
+
+
+
+
+
+
+
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div id="resetModal" class="modal-backdrop" role="dialog" aria    <section class="card" aria-live="polite">
       <p class="section-subtitle">Päivän ehdotus</p>
       <h2 id="tipTitle" class="section-title"></h2>
       <p id="tipText" class="section-subtitle"></p>
     </section>
-
-    <section id="moodCard" class="card mood-card" data-state="neutral">
-      <div class="mood-layout">
-        <div class="mood-main">
-          <div id="moodIcon" class="mood-icon" aria-hidden="true">😐</div>
-          <div>
-            <div class="mood-meta">
-              <span class="mood-kicker">Ärrinmurrin-mittari</span>
-              <span id="moodBadge" class="mood-pill">Neutraali · Ei merkintöjä</span>
-            </div>
-            <h2 id="moodTitle" class="mood-title">Odottava tila</h2>
-            <p id="moodText" class="mood-text">
-              Merkintöjä ei ole vielä kirjattu. Aloitetaan rauhallisesti ilman turhaa ininää.
-            </p>
-          </div>
-        </div>
-        <div class="meter-panel">
-          <div class="meter-labels">
-            <span>Ärrinmurrin</span>
-            <span id="moodPercent">0 %</span>
-          </div>
-          <div class="meter-track">
-            <div id="moodBarFill" class="meter-fill"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="section-header">
-        <div>
-          <h2 class="section-title">Kuukauden tavoite</h2>
-          <p class="section-subtitle">Kotitreenit ja 6 km kävelyt kerryttävät saldoa</p>
-        </div>
-        <div class="goal-target-ctrl">
-          <label for="monthlyTargetInput">Tavoite / kk:</label>
-          <input id="monthlyTargetInput" class="goal-input" type="number" min="1" max="62" value="12" />
-        </div>
-      </div>
-      <div class="goal-header-row">
-        <div class="goal-count-wrap">
-          <span id="goalDoneCount" class="goal-count">0</span>
-          <span id="goalTargetLabel" class="goal-of">/ 12 suoritusta</span>
-        </div>
-        <span id="goalPctText" class="goal-pct">0 %</span>
-      </div>
-      <div class="goal-track">
-        <div id="goalBarFill" class="goal-fill"></div>
-      </div>
-      <p id="goalComment" class="goal-comment">Nolla on nolla, mutta jostain se nollakin alkaa.</p>
-    </section>
-
-    <section class="stats-row" aria-label="Yhteenveto">
-      <div class="stat-card">
-        <p class="stat-label">Tämä viikko</p>
-        <p id="weekCountVal" class="stat-val">0</p>
-        <p class="stat-sub">suoritusta (ma–su)</p>
-      </div>
-      <div class="stat-card">
-        <p class="stat-label">Kävelykilometrit</p>
-        <p id="walkKmVal" class="stat-val emerald">0 km</p>
-        <p class="stat-sub">6 km / kävely</p>
-      </div>
-      <div class="stat-card">
-        <p class="stat-label">Viikkoputki</p>
-        <p id="streakVal" class="stat-val amber">0 vk</p>
-        <p class="stat-sub">tavoiteviikkoja</p>
-      </div>
-    </section>
-
     <section class="card">
       <div class="section-header">
         <div>
@@ -1251,39 +1196,44 @@
           <span class="quick-btn-desc">Kotitreeni + 6 km kävely</span>
         </button>
       </div>
-    </section>
-
+    <details class="fold"><summary>Muu laji (esim. lumilautailu)</summary>
     <section class="card">
-      <h2 class="section-title">Muu treeni</h2>
+      
       <p class="section-subtitle">Kirjautuu viikkonäkymässä valitulle päivälle</p>
       <div class="row">
         <input id="otherName" class="goal-input" style="width:100%;text-align:left" maxlength="40" placeholder="Esim. lumilautailu" aria-label="Lajin nimi">
         <button type="button" id="otherBtn" class="btn btn-ghost">🏂 Kirjaa muu treeni</button>
       </div>
     </section>
-
-    <section class="card">
-      <div class="section-header">
-        <div>
-          <h2 class="section-title">Viikkonäkymä (ma–su)</h2><div class="row"><label for="weeklyTarget">Viikkotavoite</label><input id="weeklyTarget" class="goal-input" type="number" min="1" max="14"></div>
-          <p class="section-subtitle">Klikkaa päivää vaihtaaksesi kirjauspäivää</p>
+</details>
+</section>
+    <section id="moodCard" class="card mood-card" data-state="neutral">
+      <div class="mood-layout">
+        <div class="mood-main">
+          <div id="moodIcon" class="mood-icon" aria-hidden="true">😐</div>
+          <div>
+            <div class="mood-meta">
+              <span class="mood-kicker">Ärrinmurrin-mittari</span>
+              <span id="moodBadge" class="mood-pill">Neutraali · Ei merkintöjä</span>
+            </div>
+            <h2 id="moodTitle" class="mood-title">Odottava tila</h2>
+            <p id="moodText" class="mood-text">
+              Merkintöjä ei ole vielä kirjattu. Aloitetaan rauhallisesti ilman turhaa ininää.
+            </p>
+          </div>
+        </div>
+        <div class="meter-panel">
+          <div class="meter-labels">
+            <span>Ärrinmurrin</span>
+            <span id="moodPercent">0 %</span>
+          </div>
+          <div class="meter-track">
+            <div id="moodBarFill" class="meter-fill"></div>
+          </div>
         </div>
       </div>
-      <div class="row" style="margin:0 0 10px"><button type="button" id="prevWeek" class="btn btn-ghost">Edellinen</button><button type="button" id="nextWeek" class="btn btn-ghost">Seuraava</button><button type="button" id="thisWeek" class="btn btn-ghost">Tämä viikko</button></div>
-      <div id="weekStrip" class="week-strip"></div>
-      <div class="week-legend">
-        <span class="legend-entry"><span class="ind-dot" style="background:#fbbf24"></span><span>Muu treeni</span></span>
-        <span class="legend-entry">
-          <span class="ind-dot ind-dot--workout"></span>
-          <span>Kotitreeni</span>
-        </span>
-        <span class="legend-entry">
-          <span class="ind-dot ind-dot--walk"></span>
-          <span>6 km kävely</span>
-        </span>
-      </div>
     </section>
-
+<details class="fold"><summary>Kotitreeni</summary>
     <section class="card">
       <div class="section-header">
         <div>
@@ -1308,7 +1258,73 @@
         </button>
       </div>
     </section>
-
+</details>
+<details class="fold"><summary>Viikko</summary>
+    <section class="card">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Viikkonäkymä (ma–su)</h2><div class="row"><label for="weeklyTarget">Viikkotavoite</label><input id="weeklyTarget" class="goal-input" type="number" min="1" max="14"></div>
+          <p class="section-subtitle">Klikkaa päivää vaihtaaksesi kirjauspäivää</p>
+        </div>
+      </div>
+      <div class="row" style="margin:0 0 10px"><button type="button" id="prevWeek" class="btn btn-ghost">Edellinen</button><button type="button" id="nextWeek" class="btn btn-ghost">Seuraava</button><button type="button" id="thisWeek" class="btn btn-ghost">Tämä viikko</button></div>
+      <div id="weekStrip" class="week-strip"></div>
+      <div class="week-legend">
+        <span class="legend-entry"><span class="ind-dot" style="background:#fbbf24"></span><span>Muu treeni</span></span>
+        <span class="legend-entry">
+          <span class="ind-dot ind-dot--workout"></span>
+          <span>Kotitreeni</span>
+        </span>
+        <span class="legend-entry">
+          <span class="ind-dot ind-dot--walk"></span>
+          <span>6 km kävely</span>
+        </span>
+      </div>
+    </section>
+</details>
+<details class="fold"><summary>Tavoite ja tilastot</summary>
+    <section class="card">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Kuukauden tavoite</h2>
+          <p class="section-subtitle">Kotitreenit ja 6 km kävelyt kerryttävät saldoa</p>
+        </div>
+        <div class="goal-target-ctrl">
+          <label for="monthlyTargetInput">Tavoite / kk:</label>
+          <input id="monthlyTargetInput" class="goal-input" type="number" min="1" max="62" value="12" />
+        </div>
+      </div>
+      <div class="goal-header-row">
+        <div class="goal-count-wrap">
+          <span id="goalDoneCount" class="goal-count">0</span>
+          <span id="goalTargetLabel" class="goal-of">/ 12 suoritusta</span>
+        </div>
+        <span id="goalPctText" class="goal-pct">0 %</span>
+      </div>
+      <div class="goal-track">
+        <div id="goalBarFill" class="goal-fill"></div>
+      </div>
+      <p id="goalComment" class="goal-comment">Nolla on nolla, mutta jostain se nollakin alkaa.</p>
+    </section>
+    <section class="stats-row" aria-label="Yhteenveto">
+      <div class="stat-card">
+        <p class="stat-label">Tämä viikko</p>
+        <p id="weekCountVal" class="stat-val">0</p>
+        <p class="stat-sub">suoritusta (ma–su)</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-label">Kävelykilometrit</p>
+        <p id="walkKmVal" class="stat-val emerald">0 km</p>
+        <p class="stat-sub">6 km / kävely</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-label">Viikkoputki</p>
+        <p id="streakVal" class="stat-val amber">0 vk</p>
+        <p class="stat-sub">tavoiteviikkoja</p>
+      </div>
+    </section>
+</details>
+<details class="fold"><summary>Historia ja asetukset</summary>
     <section class="card">
       <div class="section-header">
         <div>
@@ -1323,12 +1339,14 @@
         <label class="btn btn-ghost">Tuo varmuuskopio<input id="importFile" type="file" accept=".json,application/json" hidden></label>
         <button id="openResetModalBtn" type="button" class="btn btn-danger">Nollaa tiedot</button>
       </div>
-    </section>
-  </div>
-
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-  <div id="resetModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+    <div class="row">
+        <button id="testMoodBtn" type="button" class="btn btn-ghost">
+          <span>😠</span>
+          <span>Testaa ärrinmurrin</span>
+        </button></div>
+</section>
+</details>
+-modal="true" aria-labelledby="resetModalTitle">
     <div class="modal-card">
       <h2 id="resetModalTitle" class="modal-title">Nollataanko kaikki tiedot?</h2>
       <p class="modal-desc">

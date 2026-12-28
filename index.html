@@ -1540,7 +1540,7 @@
             for (var k = 0; k < EXERCISES.length; k++) {
               var exId = EXERCISES[k].id;
               if (parsed.checkedExercises[exId]) {
-                cleanChecks[exId] = true;
+                cleanChecks[exId] = Math.min(3, Number(parsed.checkedExercises[exId]) || 1);
               }
             }
           }
@@ -1937,7 +1937,7 @@
             prompt.textContent = 'Kaikki 6 liikettä ruksattu! Kirjaa kotitreeni tehdyksi – ruksit nollaantuvat automaattisesti.';
             prompt.classList.add('is-ready');
           } else {
-            prompt.textContent = 'Ruksi liikkeitä vapaasti missä tahansa järjestyksessä (' + (EXERCISES.length - checkedCount) + ' jäljellä).';
+            prompt.textContent = 'Napauta uudelleen, niin kierros lisääntyy (enintään 3, neljäs nollaa). Ruksaamatta ' + (EXERCISES.length - checkedCount) + '.';
             prompt.classList.remove('is-ready');
           }
         }
@@ -1955,6 +1955,7 @@
             var on = Boolean(state.checkedExercises[EXERCISES[n].id]);
             card.classList.toggle('is-checked', on);
             card.querySelector('.exercise-check').checked = on;
+            showRounds(card, EXERCISES[n].id);
           });
           return;
         }
@@ -1968,38 +1969,22 @@
           card.querySelector('.exercise-note').textContent = ex.note;
           var box = card.querySelector('.exercise-check');
           box.checked = on;
-          box.addEventListener('change', function () {
-            if (box.checked) state.checkedExercises[ex.id] = true;
+          box.addEventListener('click', function () {
+            var n = ((Number(state.checkedExercises[ex.id]) || 0) + 1) % 4;
+            if (n) state.checkedExercises[ex.id] = n;
             else delete state.checkedExercises[ex.id];
+            box.checked = n > 0;
             saveState();
             renderChecklist();
           });
-          [['kg', 'Paino kg'], ['reps', ex.id === 'core_combo' ? 'Sek / kierrot' : 'Toistot']].forEach(function (f) {
-            var input = document.createElement('input');
-            input.type = 'number';
-            input.min = '0';
-            input.step = f[0] === 'kg' ? '0.5' : '1';
-            input.className = 'goal-input';
-            input.placeholder = f[1];
-            input.setAttribute('aria-label', ex.name + ': ' + f[1]);
-            input.value = (state.lifts[ex.id] || {})[f[0]] || '';
-            input.addEventListener('change', function () {
-              state.lifts[ex.id] = state.lifts[ex.id] || {};
-              state.lifts[ex.id][f[0]] = input.value;
-              saveState();
-            });
-            card.lastChild.appendChild(input);
-          });
-          var prev = state.entries.filter(function (e) { return e.lifts && e.lifts[ex.id]; })
-            .sort(function (x, y) { return y.date.localeCompare(x.date); })[0];
-          if (prev) {
-            var hint = document.createElement('span');
-            hint.className = 'exercise-note';
-            hint.textContent = 'Viimeksi: ' + (prev.lifts[ex.id].kg || '–') + ' kg × ' + (prev.lifts[ex.id].reps || '–');
-            card.lastChild.appendChild(hint);
-          }
+          showRounds(card, ex.id);
           grid.appendChild(card);
         });
+      }
+
+      function showRounds(card, id) {
+        var n = Number(state.checkedExercises[id]) || 0;
+        card.lastChild.textContent = n ? 'Kierroksia: ' + n : '';
       }
 
       function renderHistory() {

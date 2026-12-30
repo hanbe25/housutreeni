@@ -1115,6 +1115,8 @@
     .quick-btn:active{filter:brightness(1.6)}
     .quick-btn.just-logged{pointer-events:none;box-shadow:0 0 0 3px #6ee7b7}
     .quick-btn.just-logged::after{content:"✓ Kirjattu!";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:inherit;background:#047857;color:#fff;font-size:18px;font-weight:800}
+  .stats-row.two{grid-template-columns:repeat(2,1fr)}
+    .stat-val{white-space:nowrap;font-size:clamp(18px,6vw,28px)}
   </style>
 </head>
 <body>
@@ -1301,16 +1303,14 @@
       </div>
       <p id="goalComment" class="goal-comment">Nolla on nolla, mutta jostain se nollakin alkaa.</p>
     </section>
-    <section class="stats-row" aria-label="Yhteenveto">
+    <h2 class="section-title" style="margin:0 0 10px">Kävelykilometrit</h2>
+    <section class="stats-row" aria-label="Kävelykilometrit"><div class="stat-card"><p class="stat-label">Viikko</p><p id="kmWeek" class="stat-val emerald">0 km</p></div><div class="stat-card"><p class="stat-label">Kuukausi</p><p id="kmMonth" class="stat-val emerald">0 km</p></div><div class="stat-card"><p class="stat-label">Yhteensä</p><p id="walkKmVal" class="stat-val emerald">0 km</p></div></section>
+
+    <section class="stats-row two" aria-label="Yhteenveto">
       <div class="stat-card">
         <p class="stat-label">Tämä viikko</p>
         <p id="weekCountVal" class="stat-val">0</p>
         <p class="stat-sub">suoritusta (ma–su)</p>
-      </div>
-      <div class="stat-card">
-        <p class="stat-label">Kävelykilometrit</p>
-        <p id="walkKmVal" class="stat-val emerald">0 km</p>
-        <p class="stat-sub">kirjattu yhteensä</p>
       </div>
       <div class="stat-card">
         <p class="stat-label">Viikkoputki</p>
@@ -1871,6 +1871,14 @@
       }
 
       function renderStats(stats) {
+        var month = getTodayStr().slice(0, 7);
+        var week = getWeekRangeStrings(0).map(function (d) { return d.dateStr; });
+        function km(test) {
+          var sum = state.entries.reduce(function (t, e) { return t + (test(e.date) ? Number(e.walkKm) || 0 : 0); }, 0);
+          return String(Math.round(sum * 10) / 10).replace('.', ',') + ' km';
+        }
+        document.getElementById('kmWeek').textContent = km(function (d) { return week.indexOf(d) >= 0; });
+        document.getElementById('kmMonth').textContent = km(function (d) { return d.indexOf(month) === 0; });
         var pct = Math.min(100, Math.round(stats.weekCount / state.weeklyTarget * 100));
         document.getElementById('wkDone').textContent = stats.weekCount;
         document.getElementById('wkLabel').textContent = '/ ' + state.weeklyTarget + ' suoritusta';

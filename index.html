@@ -1109,6 +1109,12 @@
     .date-pick .date-badge::after{content:" ▾"}
     .date-pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;-webkit-appearance:none}
   .goal-block{margin:16px 0 10px}
+  .tip-done{margin-top:10px;padding:6px 12px;font-size:12.5px;font-weight:600;border-radius:9999px;border:1px solid rgba(52,211,153,.55);background:rgba(16,185,129,.15);color:#a7f3d0}
+    .tip-done[hidden]{display:none}
+    .quick-btn{position:relative}
+    .quick-btn:active{filter:brightness(1.6)}
+    .quick-btn.just-logged{pointer-events:none;box-shadow:0 0 0 3px #6ee7b7}
+    .quick-btn.just-logged::after{content:"✓ Kirjattu!";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:inherit;background:#047857;color:#fff;font-size:18px;font-weight:800}
   </style>
 </head>
 <body>
@@ -1138,6 +1144,7 @@
       <p class="section-subtitle">Päivän ehdotus</p>
       <h2 id="tipTitle" class="section-title"></h2>
       <p id="tipText" class="section-subtitle"></p>
+      <button type="button" id="tipDone" class="tip-done" hidden></button>
     </section>
 <button id="testPantsBtn" type="button" class="btn btn-pants pants-bar">
           <span>👖</span>
@@ -2157,6 +2164,11 @@
         var tip = getSuggestion();
         document.getElementById('tipTitle').textContent = tip.title;
         document.getElementById('tipText').textContent = tip.text;
+        var mode = { '6 km kävely': 'walk', 'Kotitreeni': 'workout', 'Molemmat': 'both', 'Vapaapäivä tai kevyt kotitreeni': 'workout' }[tip.title];
+        var done = document.getElementById('tipDone');
+        done.hidden = !mode;
+        done.textContent = { walk: '✓ Kävely tehty', workout: '✓ Treeni tehty', both: '✓ Molemmat tehty' }[mode] || '';
+        done.onclick = function () { addEntry(mode, getTodayStr()); };
       }
 
       function renderAll() {
@@ -2281,6 +2293,12 @@
         window.setInterval(checkDay, 60000);
       }
 
+      function flash(btn, ok) {
+        if (!ok) return;
+        btn.classList.add('just-logged');
+        window.setTimeout(function () { btn.classList.remove('just-logged'); }, 1600);
+      }
+
       function bindEvents() {
         var testPantsBtn = document.getElementById('testPantsBtn');
         var pantsTestBox = document.getElementById('pantsTestBox');
@@ -2371,17 +2389,17 @@
 
         if (quickWorkoutBtn) {
           quickWorkoutBtn.addEventListener('click', function () {
-            addEntry('workout', selectedDate);
+            flash(this, addEntry('workout', selectedDate));
           });
         }
         if (quickWalkBtn) {
           quickWalkBtn.addEventListener('click', function () {
-            addEntry('walk', selectedDate);
+            flash(this, addEntry('walk', selectedDate));
           });
         }
         if (quickBothBtn) {
           quickBothBtn.addEventListener('click', function () {
-            addEntry('both', selectedDate);
+            flash(this, addEntry('both', selectedDate));
           });
         }
 
@@ -2550,6 +2568,53 @@
   document.addEventListener('visibilitychange', keepAwake);
   document.addEventListener('click', keepAwake);
   keepAwake();
+})();
+</script>
+<script>
+(function () {
+  var NEXT = 'housuprojekti_yllatys', open = false;
+  var GIFTS = [
+    ['🧖', 'Saunalupa', 'Ansaittu pitkä sauna tai kuuma suihku ilman kiirettä.'],
+    ['🎬', 'Leffailta', 'Sinä valitset elokuvan. Vastalauseita ei käsitellä.'],
+    ['🎧', 'DJ-oikeudet', 'Uusi soittolista seuraavalle lenkille. Vain hyviä biisejä.'],
+    ['🧦', 'Varustepalkinto', 'Uudet hyvät sukat. Housuihin ei vielä kosketa.'],
+    ['☕', 'Kahvilakuponki', 'Lempijuoma kahvilassa, mieluiten kävelyn päätteeksi.'],
+    ['🛋️', 'Sohvadiplomi', 'Tunti hyvällä omallatunnolla vaakatasossa.'],
+    ['🗺️', 'Seikkailukortti', 'Seuraava kävely uuteen maisemaan.'],
+    ['🐐', 'Mäkivuohen arvonimi', 'Reidet alkavat epäillä, että olet tosissasi.']
+  ];
+  function count() {
+    try {
+      return JSON.parse(localStorage.getItem('housuprojekti_v3')).entries.reduce(function (n, e) {
+        return n + ((e.workout ? 1 : 0) + (e.walkKm > 0 ? 1 : 0) || 1);
+      }, 0);
+    } catch (e) { return 0; }
+  }
+  function step() { return 3 + Math.floor(Math.random() * 5); }
+  function check() {
+    try {
+      var n = count(), next = Number(localStorage.getItem(NEXT));
+      if (!next || next > n + 7) { localStorage.setItem(NEXT, n + step()); return; }
+      if (n < next || open) return;
+      localStorage.setItem(NEXT, n + step());
+      open = true;
+      setTimeout(show, 1700);
+    } catch (e) {}
+  }
+  function show() {
+    var g = GIFTS[Math.floor(Math.random() * GIFTS.length)];
+    var o = document.createElement('div');
+    o.className = 'modal-backdrop is-open';
+    o.setAttribute('role', 'dialog');
+    o.innerHTML = '<div class="modal-card" style="text-align:center;border-color:#fbbf24"><p style="margin:0">🎁 Yllätys!</p><div class="gift-icon" style="font-size:56px"></div><h2 class="modal-title"></h2><p class="modal-desc"></p><button type="button" class="btn btn-closer">Kiitos, otan vastaan</button></div>';
+    o.querySelector('.gift-icon').textContent = g[0];
+    o.querySelector('h2').textContent = g[1];
+    o.querySelector('.modal-desc').textContent = g[2];
+    o.querySelector('button').onclick = function () { o.remove(); open = false; };
+    document.body.appendChild(o);
+  }
+  new MutationObserver(check).observe(document.getElementById('historyList'), { childList: true });
+  check();
 })();
 </script>
 </body>

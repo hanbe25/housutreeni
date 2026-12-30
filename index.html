@@ -1214,16 +1214,16 @@
         <button id="quickWalkBtn" type="button" class="quick-btn quick-btn--walk">
           <span class="quick-btn-title">
             <span>🚶</span>
-            <span>6 km kävely</span>
+            <span>Kävely / lenkki</span>
           </span>
-          <span class="quick-btn-desc">+6 km vyötärölenkki</span>
+          <span class="quick-btn-desc">Kysyy kilometrit</span>
         </button>
         <button id="quickBothBtn" type="button" class="quick-btn quick-btn--both">
           <span class="quick-btn-title">
             <span>⚡</span>
             <span>Molemmat</span>
           </span>
-          <span class="quick-btn-desc">Kotitreeni + 6 km kävely</span>
+          <span class="quick-btn-desc">Kotitreeni + kävely / lenkki</span>
         </button>
       </div>
     <details class="fold"><summary>Muu laji (esim. lumilautailu)</summary>
@@ -1278,7 +1278,7 @@
       <div class="section-header">
         <div>
           <h2 class="section-title">Tavoitteet</h2>
-          <p class="section-subtitle">Kotitreenit ja 6 km kävelyt kerryttävät saldoa</p>
+          <p class="section-subtitle">Kotitreenit ja kävelylenkit kerryttävät saldoa</p>
         </div>
         
       </div>
@@ -1310,7 +1310,7 @@
       <div class="stat-card">
         <p class="stat-label">Kävelykilometrit</p>
         <p id="walkKmVal" class="stat-val emerald">0 km</p>
-        <p class="stat-sub">6 km / kävely</p>
+        <p class="stat-sub">kirjattu yhteensä</p>
       </div>
       <div class="stat-card">
         <p class="stat-label">Viikkoputki</p>
@@ -1626,7 +1626,7 @@
         }, 2600);
       }
 
-      function addEntry(mode, dateStr) {
+      function addEntry(mode, dateStr, km) {
         var targetDate = dateStr || selectedDate || getTodayStr();
         if (targetDate > getTodayStr()) {
           showToast('Tulevaa päivää ei voi kirjata.');
@@ -1634,9 +1634,10 @@
         }
         var workout = mode === 'workout' || mode === 'both';
         var walk = mode === 'walk' || mode === 'both';
+        var kmText = String(km || 0).replace('.', ',') + ' km';
         var label = mode === 'both'
-          ? 'Kotitreeni + 6 km kävely'
-          : (mode === 'walk' ? '6 km kävely' : 'Kotitreeni');
+          ? 'Kotitreeni + ' + kmText + ' kävely / lenkki'
+          : (mode === 'walk' ? kmText + ' kävely / lenkki' : 'Kotitreeni');
 
         if (mode === 'other') label = document.getElementById('otherName').value.trim() || 'Muu treeni';
 
@@ -1645,7 +1646,7 @@
           date: targetDate,
           type: label,
           workout: workout,
-          walkKm: walk ? 6 : 0,
+          walkKm: walk ? km : 0,
           createdAt: Date.now(),
           lifts: workout ? JSON.parse(JSON.stringify(state.lifts)) : null
         });
@@ -1881,7 +1882,7 @@
         var dateBadge = document.getElementById('selectedDateBadge');
 
         if (weekVal) weekVal.textContent = String(stats.weekCount);
-        if (kmVal) kmVal.textContent = stats.totalKm + ' km';
+        if (kmVal) kmVal.textContent = String(Math.round(stats.totalKm * 10) / 10).replace('.', ',') + ' km';
         if (streakVal) streakVal.textContent = stats.streak + ' vk';
         if (dateBadge) dateBadge.textContent = formatDisplayDate(selectedDate);
         var logDate = document.getElementById('logDate');
@@ -1938,7 +1939,7 @@
           if (hasWalk) {
             var kDot = document.createElement('span');
             kDot.className = 'ind-dot ind-dot--walk';
-            kDot.title = '6 km kävely';
+            kDot.title = 'Kävely / lenkki';
             indDiv.appendChild(kDot);
           }
 
@@ -2088,7 +2089,7 @@
 
           var metaDiv = document.createElement('div');
           metaDiv.className = 'history-meta';
-          metaDiv.textContent = item.date + (item.walkKm > 0 ? ' · ' + item.walkKm + ' km' : '');
+          metaDiv.textContent = item.date + (item.walkKm > 0 ? ' · ' + String(item.walkKm).replace('.', ',') + ' km' : '');
 
           textWrap.appendChild(labelDiv);
           textWrap.appendChild(metaDiv);
@@ -2148,14 +2149,14 @@
         if (on(today)) return tip('Tälle päivälle riittää', 'Liikunta on jo kirjattu, nyt saa palautua.');
         if (on(dayAgo(1)) && on(dayAgo(2)) && on(dayAgo(3))) return tip('Vapaapäivä', 'Takana on kolme aktiivista päivää putkeen. Lepo on osa treeniä.');
         if (active >= 5) return tip('Vapaapäivä', 'Viikossa on jo viisi aktiivista päivää, joten pidä vähintään kaksi lepopäivää.');
-        if (!last || diffDays(today, last) >= 5) return tip('6 km kävely', 'Aloita kevyesti tauon jälkeen.');
+        if (!last || diffDays(today, last) >= 5) return tip('Kävely / lenkki', 'Aloita kevyesti tauon jälkeen.');
         var needWorkout = workouts < 2;
         var needWalk = walks < 3;
         var daysLeft = 7 - ((parseDateStr(today).getDay() + 6) % 7);
         var rested = !on(dayAgo(1), 'workout');
         if (needWorkout && needWalk && rested && daysLeft <= 2) return tip('Molemmat', 'Viikko on lopussa ja kumpaakin puuttuu. Kevyempikin kierros riittää.');
         if (needWorkout && rested) return tip('Kotitreeni', 'Lihakset ovat saaneet levätä, ja viikon treeneistä puuttuu vielä.');
-        if (needWalk) return tip('6 km kävely', 'Kävely sopii hyvin myös kotitreenin jälkeiseen päivään.');
+        if (needWalk) return tip('Kävely / lenkki', 'Kävely sopii hyvin myös kotitreenin jälkeiseen päivään.');
         if (workouts < 3 && rested) return tip('Vapaapäivä tai kevyt kotitreeni', 'Viikon perustavoite on kasassa, joten kolmas treeni on bonus.');
         return tip('Vapaapäivä', 'Viikon perustavoite on kasassa.');
       }
@@ -2164,11 +2165,14 @@
         var tip = getSuggestion();
         document.getElementById('tipTitle').textContent = tip.title;
         document.getElementById('tipText').textContent = tip.text;
-        var mode = { '6 km kävely': 'walk', 'Kotitreeni': 'workout', 'Molemmat': 'both', 'Vapaapäivä tai kevyt kotitreeni': 'workout' }[tip.title];
+        var mode = { 'Kävely / lenkki': 'walk', 'Kotitreeni': 'workout', 'Molemmat': 'both', 'Vapaapäivä tai kevyt kotitreeni': 'workout' }[tip.title];
         var done = document.getElementById('tipDone');
         done.hidden = !mode;
         done.textContent = { walk: '✓ Kävely tehty', workout: '✓ Treeni tehty', both: '✓ Molemmat tehty' }[mode] || '';
-        done.onclick = function () { addEntry(mode, getTodayStr()); };
+        done.onclick = function () {
+          if (mode === 'workout') addEntry(mode, getTodayStr());
+          else askKm(function (km) { addEntry(mode, getTodayStr(), km); });
+        };
       }
 
       function renderAll() {
@@ -2299,6 +2303,26 @@
         window.setTimeout(function () { btn.classList.remove('just-logged'); }, 1600);
       }
 
+      function askKm(save) {
+        var o = document.createElement('div');
+        o.className = 'modal-backdrop is-open';
+        o.setAttribute('role', 'dialog');
+        o.innerHTML = '<div class="modal-card"><h2 class="modal-title">Montako kilometriä?</h2><div class="row" style="margin:0 0 16px"><input class="goal-input km-input" type="text" inputmode="decimal" aria-label="Kilometrit"><span>km</span></div><div class="modal-actions"><button type="button" class="btn btn-ghost">Peruuta</button><button type="button" class="btn btn-closer">Kirjaa</button></div></div>';
+        var input = o.querySelector('input');
+        var buttons = o.querySelectorAll('button');
+        var last = state.entries.filter(function (e) { return e.walkKm > 0; })[0];
+        input.value = String(last ? last.walkKm : 6).replace('.', ',');
+        input.onfocus = function () { input.select(); };
+        buttons[0].onclick = function () { o.remove(); };
+        buttons[1].onclick = function () {
+          var km = Math.round(parseFloat(input.value.replace(',', '.')) * 10) / 10;
+          if (!(km > 0 && km <= 100)) { showToast('Anna kilometrit väliltä 0,1–100.'); return; }
+          o.remove();
+          save(km);
+        };
+        document.body.appendChild(o);
+      }
+
       function bindEvents() {
         var testPantsBtn = document.getElementById('testPantsBtn');
         var pantsTestBox = document.getElementById('pantsTestBox');
@@ -2394,12 +2418,14 @@
         }
         if (quickWalkBtn) {
           quickWalkBtn.addEventListener('click', function () {
-            flash(this, addEntry('walk', selectedDate));
+            var btn = this;
+            askKm(function (km) { flash(btn, addEntry('walk', selectedDate, km)); });
           });
         }
         if (quickBothBtn) {
           quickBothBtn.addEventListener('click', function () {
-            flash(this, addEntry('both', selectedDate));
+            var btn = this;
+            askKm(function (km) { flash(btn, addEntry('both', selectedDate, km)); });
           });
         }
 

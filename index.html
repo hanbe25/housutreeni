@@ -2169,8 +2169,69 @@
         return tip('Vapaapäivä', 'Viikon perustavoite on kasassa.');
       }
 
+      function holiday() {
+        var now = new Date(), y = now.getFullYear();
+        var md = (now.getMonth() + 1) + '-' + now.getDate();
+        var a = y % 19, b = Math.floor(y / 100), c = y % 100;
+        var h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+        var l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7;
+        var m = Math.floor((a + 11 * h + 22 * l) / 451);
+        var easter = new Date(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, (h + l - 7 * m + 114) % 31 + 1);
+        var fromEaster = diffDays(getTodayStr(), formatDateStr(easter));
+        var days = {
+          '1-1': ['🎆', 'Hyvää uutta vuotta!', 'Uusi vuosi, samat housut. Pieni kävely riittää avaamaan kauden.'],
+          '1-6': ['⭐', 'Hyvää loppiaista!', 'Joulun viimeiset suklaat kuittaantuvat kävellen.'],
+          '2-14': ['💘', 'Hyvää ystävänpäivää!', 'Pyydä ystävä lenkille.'],
+          '5-1': ['🎈', 'Hauskaa vappua!', 'Yksi munkki ei kaada projektia.'],
+          '12-6': ['🇫🇮', 'Hyvää itsenäisyyspäivää!', 'Lenkki kynttiläikkunoiden ohi.'],
+          '12-24': ['🎄', 'Hyvää joulua!', 'Tänään saa syödä kinkkua ilman selityksiä.', true],
+          '12-25': ['🎁', 'Hyvää joulupäivää!', 'Sohva on tänään sallittu laji.', true],
+          '12-26': ['⛄', 'Hyvää tapaninpäivää!', 'Tapaninkävely tekee kinkun jälkeen hyvää.'],
+          '12-31': ['🥂', 'Hyvää uudenvuodenaattoa!', 'Vuoden viimeinen mahdollisuus kerätä kilometrejä.']
+        };
+        if (fromEaster === -47) return ['🛷', 'Hyvää laskiaista!', 'Mäenlasku lasketaan muuksi treeniksi.'];
+        if (fromEaster === 0) return ['🐣', 'Hyvää pääsiäistä!', 'Munajahti kävellen on urheilua.'];
+        if (now.getMonth() === 5 && now.getDay() === 5 && now.getDate() >= 19 && now.getDate() <= 25) return ['🔥', 'Hyvää juhannusta!', 'Sauna ja uinti riittävät ohjelmaksi.', true];
+        return days[md] || null;
+      }
+
+      function celebrate(day) {
+        try {
+          if (localStorage.getItem('housuprojekti_juhla') === getTodayStr()) return;
+          localStorage.setItem('housuprojekti_juhla', getTodayStr());
+        } catch (e) { return; }
+        var o = document.createElement('div');
+        o.className = 'modal-backdrop is-open';
+        o.setAttribute('role', 'dialog');
+        o.style.overflow = 'hidden';
+        var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        for (var i = 0; i < 30 && !still; i++) {
+          var f = document.createElement('span');
+          f.textContent = [day[0], '✨', '🎉'][i % 3];
+          f.style.cssText = 'position:absolute;top:-40px;font-size:24px;left:' + Math.random() * 100 + '%';
+          o.appendChild(f);
+          if (f.animate) f.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(110vh) rotate(360deg)' }], { duration: 3000 + Math.random() * 3000, delay: Math.random() * 2000, iterations: 2 });
+        }
+        var c = document.createElement('div');
+        c.className = 'modal-card';
+        c.style.cssText = 'position:relative;text-align:center';
+        c.innerHTML = '<div style="font-size:56px"></div><h2 class="modal-title"></h2><p class="modal-desc"></p><button type="button" class="btn btn-closer">Kiitos!</button>';
+        c.firstChild.textContent = day[0];
+        c.querySelector('h2').textContent = day[1];
+        c.querySelector('p').textContent = day[2];
+        c.querySelector('button').onclick = function () { o.remove(); };
+        o.appendChild(c);
+        document.body.appendChild(o);
+      }
+
       function renderTip() {
         var tip = getSuggestion();
+        var day = holiday();
+        if (day) {
+          if (day[3] && tip.title !== 'Tälle päivälle riittää') tip = { title: 'Vapaapäivä', text: day[2] };
+          tip.text = day[0] + ' ' + day[1] + ' ' + tip.text;
+          celebrate(day);
+        }
         document.getElementById('tipTitle').textContent = tip.title;
         document.getElementById('tipText').textContent = tip.text;
         var mode = { 'Kävely / lenkki': 'walk', 'Kotitreeni': 'workout', 'Molemmat': 'both', 'Vapaapäivä tai kevyt kotitreeni': 'workout' }[tip.title];
